@@ -8,9 +8,16 @@ class SkinCatalogTest {
     @Test
     fun builtInSkinsHaveStableUniqueIdsAndNames() {
         val skins = SkinCatalog.builtIns
-        assertEquals(4, skins.size)
+        assertEquals(5, skins.size)
         assertEquals(skins.size, skins.map { it.id }.toSet().size)
         assertEquals(skins.size, skins.map { it.name }.toSet().size)
+    }
+
+    @Test
+    fun tubeLampsUsesWarmAmberAndDarkWalnutColors() {
+        val tube = SkinCatalog.find("tube-lamps")
+        assertEquals(0xFFFFB347.toInt(), tube?.palette?.accent)
+        assertEquals(0xFF17100B.toInt(), tube?.palette?.background)
     }
 
     @Test

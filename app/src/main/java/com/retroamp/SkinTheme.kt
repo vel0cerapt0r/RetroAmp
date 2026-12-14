@@ -67,6 +67,10 @@ object SkinCatalog {
         SkinDefinition(
             "minimal", "Minimal", "Clean light graphite with warm amber",
             SkinPalette.fromHex("#E5E7EB", "#F8FAFC", "#B45309", "#17202A", "#D7DCE3", "#596579", "#243244", "#F8D8A5")
+        ),
+        SkinDefinition(
+            "tube-lamps", "Tube Lamps", "Warm vintage vacuum-tube glow and walnut tones",
+            SkinPalette.fromHex("#17100B", "#4A3020", "#FFB347", "#F7E5C8", "#2B1D14", "#C6A27B", "#241307", "#FFD28A")
         )
     )
 
