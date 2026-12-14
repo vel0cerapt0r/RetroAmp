@@ -1,6 +1,7 @@
 package com.retroamp
 
 import android.Manifest
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -11,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -62,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private var playing by mutableStateOf(false)
     private var skins by mutableStateOf<List<SkinDefinition>>(emptyList())
     private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
+    private var mainSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var collections by mutableStateOf<List<MusicCollection>>(emptyList())
 
     private val permissionLauncher =
@@ -114,6 +119,7 @@ class MainActivity : ComponentActivity() {
         collectionStore = MusicCollectionStore(this)
         skins = skinStore.allSkins()
         selectedSkin = skinStore.selectedSkin()
+        refreshSkinArtwork()
         collections = collectionStore.all()
 
         setContent {
@@ -125,6 +131,7 @@ class MainActivity : ComponentActivity() {
                         playing = playing,
                         skins = skins,
                         selectedSkin = selectedSkin,
+                        mainSkinArtwork = mainSkinArtwork,
                         collections = collections,
                         folderCount = sourceStore.folders().size,
                         fileCount = sourceStore.files().size,
@@ -199,7 +206,12 @@ class MainActivity : ComponentActivity() {
 
     private fun selectSkin(id: String) {
         selectedSkin = skinStore.select(id)
+        refreshSkinArtwork()
         skins = skinStore.allSkins()
+    }
+
+    private fun refreshSkinArtwork() {
+        mainSkinArtwork = skinStore.skinAsset(selectedSkin.id, "main.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
@@ -222,6 +234,7 @@ class MainActivity : ComponentActivity() {
             val stream = contentResolver.openInputStream(uri)
                 ?: throw IllegalArgumentException("Cannot read selected file")
             stream.use { selectedSkin = skinStore.importWsz(name, it) }
+            refreshSkinArtwork()
             skins = skinStore.allSkins()
             toast("Skin package imported")
         } catch (error: Exception) {
@@ -256,7 +269,7 @@ private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
 @Composable
 private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
-    skins: List<SkinDefinition>, selectedSkin: SkinDefinition,
+    skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit,
@@ -281,7 +294,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork,
                             onPlayPause, onPrevious, onNext, onStop)
                         ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
@@ -295,7 +308,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, onPlayPause, onPrevious, onNext, onStop)
+                    playing, mainSkinArtwork, onPlayPause, onPrevious, onNext, onStop)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
@@ -392,10 +405,24 @@ private fun ClassicWindowFrame(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean,
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?,
     onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit
 ) {
-    ClassicWindowFrame("RETROAMP  •  MAIN PLAYER", palette, modifier) {
+    val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    if (skinBitmap != null) {
+        Box(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
+            Image(bitmap = skinBitmap, contentDescription = "Original Winamp main.bmp skin", modifier = Modifier.fillMaxSize())
+            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp, maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                    ClassicTransportButton("◀◀", palette, onPrevious)
+                    ClassicTransportButton(if (playing) "Ⅱ" else "▶", palette, onPlayPause, true)
+                    ClassicTransportButton("■", palette, onStop)
+                    ClassicTransportButton("▶▶", palette, onNext)
+                }
+            }
+        }
+    } else ClassicWindowFrame("RETROAMP  •  MAIN PLAYER", palette, modifier) {
         Column(Modifier.fillMaxWidth().padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth().background(Color(palette.display)).padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
