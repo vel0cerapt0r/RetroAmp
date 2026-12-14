@@ -59,6 +59,9 @@ class MainActivity : ComponentActivity() {
                         playing = playing,
                         onTrackSelected = ::playTrack,
                         onPlayPause = ::togglePlayback,
+                        onPrevious = ::previousTrack,
+                        onNext = ::nextTrack,
+                        onStop = ::stopPlayback,
                         onRescan = ::requestMusicPermission
                     )
                 }
@@ -91,7 +94,25 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun togglePlayback() {
-        if (audioPlayer.toggle()) playing = audioPlayer.isPlaying()
+        audioPlayer.toggle()
+        playing = audioPlayer.isPlaying()
+    }
+
+    private fun previousTrack() {
+        audioPlayer.previous()
+        selectedTrack = tracks.getOrNull(audioPlayer.currentIndex())
+        playing = audioPlayer.isPlaying()
+    }
+
+    private fun nextTrack() {
+        audioPlayer.next()
+        selectedTrack = tracks.getOrNull(audioPlayer.currentIndex())
+        playing = audioPlayer.isPlaying()
+    }
+
+    private fun stopPlayback() {
+        audioPlayer.stop()
+        playing = false
     }
 
     override fun onDestroy() {
@@ -107,6 +128,9 @@ private fun RetroAmpScreen(
     playing: Boolean,
     onTrackSelected: (Track) -> Unit,
     onPlayPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onStop: () -> Unit,
     onRescan: () -> Unit
 ) {
     Column(
@@ -141,10 +165,10 @@ private fun RetroAmpScreen(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PlayerButton("⏮") { }
+                PlayerButton("⏮", onPrevious)
                 PlayerButton(if (playing) "Ⅱ" else "▶", onPlayPause)
-                PlayerButton("⏹") { }
-                PlayerButton("⏭") { }
+                PlayerButton("⏹", onStop)
+                PlayerButton("⏭", onNext)
             }
         }
 
