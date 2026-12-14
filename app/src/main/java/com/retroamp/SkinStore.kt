@@ -60,12 +60,14 @@ class SkinStore(context: Context) {
 
         val entries = mutableSetOf<String>()
         var expandedBytes = 0L
+        var entryCount = 0
         try {
             ZipInputStream(target.inputStream()).use { zip ->
                 var entry = zip.nextEntry
                 while (entry != null) {
-                    require(entries.size < MAX_ENTRIES) { "Skin archive contains too many files" }
-                    val normalized = entry.name.replace('\\\\', '/')
+                    entryCount += 1
+                    require(entryCount <= MAX_ENTRIES) { "Skin archive contains too many files" }
+                    val normalized = entry.name.replace('\\', '/')
                     require(!normalized.startsWith("/") && normalized.split('/').none { it == ".." }) {
                         "Unsafe path in skin archive"
                     }
