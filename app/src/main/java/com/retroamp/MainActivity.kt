@@ -103,7 +103,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         musicLibrary = MusicLibrary(contentResolver, this)
-        audioPlayer = AudioPlayer(this)
+        audioPlayer = AudioPlayer(this) {
+            runOnUiThread {
+                playing = audioPlayer.isPlaying()
+                selectedTrack = tracks.getOrNull(audioPlayer.currentIndex()) ?: selectedTrack
+            }
+        }
         skinStore = SkinStore(this)
         sourceStore = MusicSourceStore(this)
         collectionStore = MusicCollectionStore(this)
