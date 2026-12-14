@@ -8,7 +8,7 @@ class MusicSourceStore(context: Context) {
     private val prefs = context.getSharedPreferences("retroamp_music_sources", Context.MODE_PRIVATE)
 
     fun addFolder(uri: Uri) {
-        prefs.edit().putString(KEY_FOLDERS, addUnique(read(KEY_FOLDERS), uri.toString()).toJson()).apply()
+        prefs.edit().putString(KEY_FOLDERS, addUnique(read(KEY_FOLDERS), listOf(uri.toString())).toJson()).apply()
     }
 
     fun addFiles(uris: List<Uri>) {
