@@ -16,7 +16,7 @@ class MusicLibrary(
     fun loadTracks(folderUris: List<Uri> = emptyList(), fileUris: List<Uri> = emptyList()): List<Track> {
         val result = linkedMapOf<String, Track>()
         loadMediaStore().forEach { result[it.uri.toString()] = it }
-        folderUris.forEach { folder -> runCatching { loadFolder(folder, result, 0) } }
+        folderUris.forEach { folder -> runCatching { loadFolder(folder, DocumentsContract.getTreeDocumentId(folder), result, 0) } }
         fileUris.forEach { uri -> createTrack(uri)?.let { result[uri.toString()] = it } }
         return result.values.sortedBy { it.title.lowercase() }
     }
@@ -54,9 +54,8 @@ class MusicLibrary(
         return result
     }
 
-    private fun loadFolder(treeUri: Uri, output: MutableMap<String, Track>, depth: Int) {
+    private fun loadFolder(treeUri: Uri, documentId: String, output: MutableMap<String, Track>, depth: Int) {
         if (depth > 8 || output.size >= MAX_TRACKS) return
-        val documentId = DocumentsContract.getTreeDocumentId(treeUri)
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -70,7 +69,7 @@ class MusicLibrary(
                 val id = cursor.getString(idColumn)
                 val mime = cursor.getString(mimeColumn)
                 if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    loadFolder(DocumentsContract.buildTreeDocumentUri(treeUri.authority, id), output, depth + 1)
+                    loadFolder(treeUri, id, output, depth + 1)
                 } else if (mime.startsWith("audio/")) {
                     val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
                     createTrack(uri)?.let { output[uri.toString()] = it }
