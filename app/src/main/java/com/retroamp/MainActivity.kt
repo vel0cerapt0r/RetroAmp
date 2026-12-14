@@ -225,8 +225,13 @@ private fun RetroAmpScreen(
         ) {
             Text("RETROAMP PLAYER", color = Color(palette.text), fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            Text(selectedTrack?.title ?: "NO TRACK SELECTED", color = Color(palette.accent), fontSize = 16.sp, maxLines = 1)
-            Text(selectedTrack?.artist ?: "Select music from your library", color = Color(palette.muted), fontSize = 12.sp, maxLines = 1)
+            Column(
+                modifier = Modifier.fillMaxWidth().background(Color(palette.display), RoundedCornerShape(4.dp)).padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(selectedTrack?.title ?: "NO TRACK SELECTED", color = Color(palette.displayText), fontSize = 16.sp, maxLines = 1)
+                Text(selectedTrack?.artist ?: "Select music from your library", color = Color(palette.displayText).copy(alpha = 0.78f), fontSize = 12.sp, maxLines = 1)
+            }
             Row(
                 modifier = Modifier.padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(22.dp),

@@ -6,7 +6,9 @@ data class SkinPalette(
     val accent: Int,
     val text: Int,
     val row: Int,
-    val muted: Int
+    val muted: Int,
+    val display: Int = 0xFF14283F.toInt(),
+    val displayText: Int = 0xFF9DE5FF.toInt()
 ) {
     companion object {
         fun fromHex(
@@ -15,14 +17,18 @@ data class SkinPalette(
             accent: String,
             text: String,
             row: String = "#242832",
-            muted: String = "#9DA9BA"
+            muted: String = "#9DA9BA",
+            display: String = "#14283F",
+            displayText: String = "#9DE5FF"
         ) = SkinPalette(
             parseColor(background),
             parseColor(panel),
             parseColor(accent),
             parseColor(text),
             parseColor(row),
-            parseColor(muted)
+            parseColor(muted),
+            parseColor(display),
+            parseColor(displayText)
         )
 
         private fun parseColor(value: String): Int {
@@ -48,19 +54,19 @@ object SkinCatalog {
     val builtIns = listOf(
         SkinDefinition(
             "classic-silver", "Classic Silver", "Silver and blue, inspired by classic desktop players",
-            SkinPalette.fromHex("#17191F", "#303A50", "#9DE5FF", "#F1F4FA", "#242832", "#9DA9BA")
+            SkinPalette.fromHex("#20242B", "#B9C0CA", "#245B89", "#17212C", "#DDE1E7", "#526070", "#102A48", "#A9E8FF")
         ),
         SkinDefinition(
             "dark-retro", "Dark Retro", "Dark graphite with cool blue highlights",
-            SkinPalette.fromHex("#0D1117", "#202936", "#67B7FF", "#F0F4F8", "#171F2A", "#91A0B2")
+            SkinPalette.fromHex("#0D1117", "#202936", "#67B7FF", "#F0F4F8", "#171F2A", "#91A0B2", "#071B2E", "#8BD5FF")
         ),
         SkinDefinition(
             "neon", "Neon", "Deep violet with electric cyan",
-            SkinPalette.fromHex("#100B1D", "#26143B", "#43F5E7", "#FFF4FF", "#1C1230", "#B69BCB")
+            SkinPalette.fromHex("#100B1D", "#26143B", "#43F5E7", "#FFF4FF", "#1C1230", "#B69BCB", "#190D2B", "#8BFFF3")
         ),
         SkinDefinition(
             "minimal", "Minimal", "Clean light graphite with warm amber",
-            SkinPalette.fromHex("#E5E7EB", "#F8FAFC", "#B45309", "#17202A", "#D7DCE3", "#596579")
+            SkinPalette.fromHex("#E5E7EB", "#F8FAFC", "#B45309", "#17202A", "#D7DCE3", "#596579", "#243244", "#F8D8A5")
         )
     )
 

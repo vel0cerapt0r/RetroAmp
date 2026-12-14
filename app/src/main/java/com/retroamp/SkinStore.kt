@@ -121,7 +121,8 @@ class SkinStore(context: Context) {
                     description = item.optString("description", "User theme"),
                     palette = SkinPalette(
                         p.getInt("background"), p.getInt("panel"), p.getInt("accent"),
-                        p.getInt("text"), p.getInt("row"), p.getInt("muted")
+                        p.getInt("text"), p.getInt("row"), p.getInt("muted"),
+                        p.optInt("display", 0xFF14283F.toInt()), p.optInt("displayText", 0xFF9DE5FF.toInt())
                     ),
                     imported = item.optBoolean("imported", false)
                 )
@@ -139,6 +140,7 @@ class SkinStore(context: Context) {
                 .put("background", p.background).put("panel", p.panel)
                 .put("accent", p.accent).put("text", p.text)
                 .put("row", p.row).put("muted", p.muted)
+                .put("display", p.display).put("displayText", p.displayText)
             array.put(JSONObject()
                 .put("id", skin.id).put("name", skin.name)
                 .put("description", skin.description)
