@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -196,8 +197,8 @@ private fun RetroAmpScreen(
     onCreateSkin: (String, SkinPalette) -> Unit,
     onImportSkin: () -> Unit
 ) {
-    var showSkins by mutableStateOf(false)
-    var showCreateSkin by mutableStateOf(false)
+    var showSkins by remember { mutableStateOf(false) }
+    var showCreateSkin by remember { mutableStateOf(false) }
     val palette = selectedSkin.palette
 
     Column(
@@ -323,29 +324,35 @@ private fun CreateSkinDialog(
     onDismiss: () -> Unit,
     onSave: (String, SkinPalette) -> Unit
 ) {
-    var name by mutableStateOf("")
-    var selectedPalette by mutableStateOf(current)
+    var name by remember { mutableStateOf("") }
+    var backgroundHex by remember { mutableStateOf("#%06X".format(0xFFFFFF and current.background)) }
+    var panelHex by remember { mutableStateOf("#%06X".format(0xFFFFFF and current.panel)) }
+    var accentHex by remember { mutableStateOf("#%06X".format(0xFFFFFF and current.accent)) }
+    var textHex by remember { mutableStateOf("#%06X".format(0xFFFFFF and current.text)) }
+    var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create a skin") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField(value = name, onValueChange = { name = it.take(32) }, label = { Text("Skin name") }, singleLine = true)
-                Text("Choose a color base")
-                SkinCatalog.builtIns.forEach { skin ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedPalette = skin.palette }.padding(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Spacer(Modifier.size(20.dp).background(Color(skin.palette.accent), RoundedCornerShape(4.dp)))
-                        Text("  ${skin.name}", color = Color(skin.palette.text))
-                        if (selectedPalette == skin.palette) Text("  ✓")
-                    }
-                }
+                Text("Enter colors in HEX format")
+                TextField(value = backgroundHex, onValueChange = { backgroundHex = it }, label = { Text("Background") }, singleLine = true)
+                TextField(value = panelHex, onValueChange = { panelHex = it }, label = { Text("Player panel") }, singleLine = true)
+                TextField(value = accentHex, onValueChange = { accentHex = it }, label = { Text("Accent") }, singleLine = true)
+                TextField(value = textHex, onValueChange = { textHex = it }, label = { Text("Text") }, singleLine = true)
+                error?.let { Text(it, color = Color(0xFFB3261E), fontSize = 12.sp) }
             }
         },
         confirmButton = {
-            Button(onClick = { if (name.isNotBlank()) onSave(name, selectedPalette) }, enabled = name.isNotBlank()) {
+            Button(onClick = {
+                try {
+                    val palette = SkinPalette.fromHex(backgroundHex, panelHex, accentHex, textHex)
+                    onSave(name, palette)
+                } catch (_: IllegalArgumentException) {
+                    error = "Use valid #RRGGBB color values."
+                }
+            }, enabled = name.isNotBlank()) {
                 Text("SAVE")
             }
         },
