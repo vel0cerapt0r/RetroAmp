@@ -454,7 +454,7 @@ private fun CreateCollectionDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextField(value = name, onValueChange = { name = it.take(48) }, label = { Text("Name") }, singleLine = true)
-                Text("The current track list (${"current"}) will be saved in this collection.", fontSize = 12.sp)
+                Text("Tracks currently shown in the player will be saved in this collection.", fontSize = 12.sp)
             }
         },
         confirmButton = {
