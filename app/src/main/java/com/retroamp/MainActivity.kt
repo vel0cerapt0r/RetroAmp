@@ -2,8 +2,10 @@ package com.retroamp
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,18 +14,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,35 +45,50 @@ import androidx.core.content.ContextCompat
 class MainActivity : ComponentActivity() {
     private lateinit var musicLibrary: MusicLibrary
     private lateinit var audioPlayer: AudioPlayer
+    private lateinit var skinStore: SkinStore
+
     private var tracks by mutableStateOf<List<Track>>(emptyList())
     private var selectedTrack by mutableStateOf<Track?>(null)
     private var playing by mutableStateOf(false)
+    private var skins by mutableStateOf<List<SkinDefinition>>(emptyList())
+    private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) loadMusic()
         }
 
+    private val skinPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri != null) importSkin(uri)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         musicLibrary = MusicLibrary(contentResolver)
         audioPlayer = AudioPlayer(this)
+        skinStore = SkinStore(this)
+        skins = skinStore.allSkins()
+        selectedSkin = skinStore.selectedSkin()
+
         setContent {
             MaterialTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF17191F)
-                ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color(selectedSkin.palette.background)) {
                     RetroAmpScreen(
                         tracks = tracks,
                         selectedTrack = selectedTrack,
                         playing = playing,
+                        skins = skins,
+                        selectedSkin = selectedSkin,
                         onTrackSelected = ::playTrack,
                         onPlayPause = ::togglePlayback,
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
                         onStop = ::stopPlayback,
-                        onRescan = ::requestMusicPermission
+                        onRescan = ::requestMusicPermission,
+                        onSelectSkin = ::selectSkin,
+                        onCreateSkin = ::createSkin,
+                        onImportSkin = ::openSkinPicker
                     )
                 }
             }
@@ -115,6 +141,38 @@ class MainActivity : ComponentActivity() {
         playing = false
     }
 
+    private fun selectSkin(id: String) {
+        selectedSkin = skinStore.select(id)
+        skins = skinStore.allSkins()
+    }
+
+    private fun createSkin(name: String, palette: SkinPalette) {
+        try {
+            selectedSkin = skinStore.createCustom(name, palette)
+            skins = skinStore.allSkins()
+            Toast.makeText(this, "Theme saved", Toast.LENGTH_SHORT).show()
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "Could not save theme", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openSkinPicker() {
+        skinPickerLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+    }
+
+    private fun importSkin(uri: Uri) {
+        try {
+            val name = uri.lastPathSegment?.substringAfterLast(':') ?: "Imported skin"
+            val stream = contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("Cannot read selected file")
+            stream.use { selectedSkin = skinStore.importWsz(name, it) }
+            skins = skinStore.allSkins()
+            Toast.makeText(this, "Skin package imported. Classic palette preview applied.", Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "Skin import failed", Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onDestroy() {
         audioPlayer.release()
         super.onDestroy()
@@ -126,96 +184,176 @@ private fun RetroAmpScreen(
     tracks: List<Track>,
     selectedTrack: Track?,
     playing: Boolean,
+    skins: List<SkinDefinition>,
+    selectedSkin: SkinDefinition,
     onTrackSelected: (Track) -> Unit,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStop: () -> Unit,
-    onRescan: () -> Unit
+    onRescan: () -> Unit,
+    onSelectSkin: (String) -> Unit,
+    onCreateSkin: (String, SkinPalette) -> Unit,
+    onImportSkin: () -> Unit
 ) {
+    var showSkins by mutableStateOf(false)
+    var showCreateSkin by mutableStateOf(false)
+    val palette = selectedSkin.palette
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF17191F))
-            .padding(12.dp),
+        modifier = Modifier.fillMaxSize().background(Color(palette.background)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF303A50))
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("RETROAMP", color = Color(0xFFE5EAF4), fontSize = 13.sp)
-            Text(
-                selectedTrack?.title ?: "NO TRACK SELECTED",
-                color = Color(0xFF9DE5FF),
-                fontSize = 16.sp,
-                maxLines = 1
-            )
-            Text(
-                selectedTrack?.artist ?: "Select music from your library",
-                color = Color(0xFFCAD3E0),
-                fontSize = 12.sp,
-                maxLines = 1
-            )
-            Row(
-                modifier = Modifier.padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PlayerButton("⏮", onPrevious)
-                PlayerButton(if (playing) "Ⅱ" else "▶", onPlayPause)
-                PlayerButton("⏹", onStop)
-                PlayerButton("⏭", onNext)
+            Column {
+                Text("RETROAMP", color = Color(palette.text), fontSize = 14.sp)
+                Text(selectedSkin.name, color = Color(palette.accent), fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = { showSkins = true }) {
+                Text("SKINS", color = Color(palette.accent))
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier.fillMaxWidth().background(Color(palette.panel), RoundedCornerShape(8.dp)).padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("PLAYLIST · ${tracks.size} TRACKS", color = Color(0xFF9DE5FF), fontSize = 12.sp)
-            Text("RESCAN", color = Color(0xFFFFC66D), fontSize = 12.sp,
-                modifier = Modifier.clickable(onClick = onRescan))
+            Text("RETROAMP PLAYER", color = Color(palette.text), fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(selectedTrack?.title ?: "NO TRACK SELECTED", color = Color(palette.accent), fontSize = 16.sp, maxLines = 1)
+            Text(selectedTrack?.artist ?: "Select music from your library", color = Color(palette.muted), fontSize = 12.sp, maxLines = 1)
+            Row(
+                modifier = Modifier.padding(top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlayerButton("⏮", palette, onPrevious)
+                PlayerButton(if (playing) "Ⅱ" else "▶", palette, onPlayPause)
+                PlayerButton("⏹", palette, onStop)
+                PlayerButton("⏭", palette, onNext)
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("PLAYLIST · ${tracks.size} TRACKS", color = Color(palette.accent), fontSize = 12.sp)
+            Text("RESCAN", color = Color(palette.accent), fontSize = 12.sp, modifier = Modifier.clickable(onClick = onRescan))
         }
 
         if (tracks.isEmpty()) {
-            Text(
-                "No audio files found. Allow music access or add audio files to your device.",
-                color = Color.LightGray,
-                fontSize = 13.sp
-            )
+            Text("No audio files found. Allow music access or add audio files to your device.", color = Color(palette.muted), fontSize = 13.sp)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 itemsIndexed(tracks) { index, track ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(if (track.id == selectedTrack?.id) Color(0xFF344A62) else Color(0xFF242832))
-                            .clickable { onTrackSelected(track) }
-                            .padding(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Color(if (track.id == selectedTrack?.id) palette.panel else palette.row), RoundedCornerShape(4.dp))
+                            .clickable { onTrackSelected(track) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("%02d".format(index + 1), color = Color(0xFF8F9BAE), fontSize = 12.sp)
+                        Text("%02d".format(index + 1), color = Color(palette.muted), fontSize = 12.sp)
                         Column {
-                            Text(track.title, color = Color.White, fontSize = 13.sp, maxLines = 1)
-                            Text(track.artist, color = Color(0xFF9DA9BA), fontSize = 11.sp, maxLines = 1)
+                            Text(track.title, color = Color(palette.text), fontSize = 13.sp, maxLines = 1)
+                            Text(track.artist, color = Color(palette.muted), fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
             }
         }
     }
+
+    if (showSkins) {
+        AlertDialog(
+            onDismissRequest = { showSkins = false },
+            containerColor = Color(palette.panel),
+            title = { Text("Choose a skin", color = Color(palette.text)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    skins.forEach { skin ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(Color(skin.palette.background), RoundedCornerShape(6.dp))
+                                .clickable {
+                                    onSelectSkin(skin.id)
+                                    showSkins = false
+                                }.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(skin.name, color = Color(skin.palette.text))
+                                Text(skin.description, color = Color(skin.palette.muted), fontSize = 10.sp, maxLines = 2)
+                            }
+                            if (skin.id == selectedSkin.id) Text("✓", color = Color(skin.palette.accent))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { showSkins = false; showCreateSkin = true }) {
+                        Text("CREATE MY SKIN", color = Color(palette.accent))
+                    }
+                    TextButton(onClick = { showSkins = false; onImportSkin() }) {
+                        Text("IMPORT .WSZ", color = Color(palette.accent))
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showSkins = false }) { Text("CLOSE") } }
+        )
+    }
+
+    if (showCreateSkin) {
+        CreateSkinDialog(
+            current = selectedSkin.palette,
+            onDismiss = { showCreateSkin = false },
+            onSave = { name, colors ->
+                onCreateSkin(name, colors)
+                showCreateSkin = false
+            }
+        )
+    }
 }
 
 @Composable
-private fun PlayerButton(label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        color = Color(0xFFEAF2FF),
-        fontSize = 23.sp,
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 4.dp)
+private fun CreateSkinDialog(
+    current: SkinPalette,
+    onDismiss: () -> Unit,
+    onSave: (String, SkinPalette) -> Unit
+) {
+    var name by mutableStateOf("")
+    var selectedPalette by mutableStateOf(current)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create a skin") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextField(value = name, onValueChange = { name = it.take(32) }, label = { Text("Skin name") }, singleLine = true)
+                Text("Choose a color base")
+                SkinCatalog.builtIns.forEach { skin ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedPalette = skin.palette }.padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Spacer(Modifier.size(20.dp).background(Color(skin.palette.accent), RoundedCornerShape(4.dp)))
+                        Text("  ${skin.name}", color = Color(skin.palette.text))
+                        if (selectedPalette == skin.palette) Text("  ✓")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { if (name.isNotBlank()) onSave(name, selectedPalette) }, enabled = name.isNotBlank()) {
+                Text("SAVE")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } }
     )
+}
+
+@Composable
+private fun PlayerButton(label: String, palette: SkinPalette, onClick: () -> Unit) {
+    Text(label, color = Color(palette.text), fontSize = 23.sp, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 4.dp))
 }
