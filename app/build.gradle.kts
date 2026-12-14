@@ -12,9 +12,26 @@ android {
         applicationId = "com.retroamp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("VERSION_CODE").orElse("1").get().toInt()
+        versionName = providers.gradleProperty("VERSION_NAME").orElse("0.1.0").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = System.getenv("RETROAMP_KEYSTORE_PATH")?.let(::file)
+            storePassword = System.getenv("RETROAMP_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("RETROAMP_KEY_ALIAS")
+            keyPassword = System.getenv("RETROAMP_KEY_PASSWORD")
+            storeType = "PKCS12"
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     buildFeatures {

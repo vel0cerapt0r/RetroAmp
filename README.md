@@ -46,7 +46,18 @@ Open the project in Android Studio (JDK 17, Android SDK 35) and sync Gradle.
 gradle testDebugUnitTest assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions also publishes the APK as a workflow artifact after a successful build.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs unit tests on pushes and pull requests. Once permanent signing secrets are configured, every successful push to `main` also builds a signed release APK and publishes a GitHub Release tagged `v0.1.N` (where N is the workflow run number), with generated release notes and the APK attached. Pull requests and unsigned setup runs publish a temporary debug artifact instead.
+
+## Signed releases and update compatibility
+
+RetroAmp release APKs use a dedicated PKCS#12 upload keystore. Never commit the keystore or passwords to this repository. Configure these four repository Actions secrets to enable automatic signed releases:
+
+- `RETROAMP_KEYSTORE_BASE64` — the keystore file encoded as one Base64 string
+- `RETROAMP_KEYSTORE_PASSWORD` — keystore password
+- `RETROAMP_KEY_ALIAS` — key alias
+- `RETROAMP_KEY_PASSWORD` — private-key password
+
+Create a separate key for RetroAmp; do not reuse another app's signing key. Keep a secure offline backup: losing the key prevents future APKs from updating installations signed with it. The first signed release cannot update an earlier debug-signed installation; uninstall that debug build once before installing the first signed release. After that, subsequent releases use the same signature and can update in place.
 
 ## Permissions and privacy
 
