@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 concurrency:
-  group: android-ci-\${{ github.ref }}
+  group: android-ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -29,16 +29,16 @@ jobs:
           gradle-version: '8.9'
 
       - name: Run unit tests and build debug APK
-        run: gradle testDebugUnitTest assembleDebug -PVERSION_CODE=\${{ github.run_number }} -PVERSION_NAME=0.1.\${{ github.run_number }}
+        run: gradle testDebugUnitTest assembleDebug -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.1.${{ github.run_number }}
 
       - name: Prepare permanent release signing key
         id: signing
         if: github.event_name == 'push'
         env:
-          KEYSTORE_BASE64: \${{ secrets.RETROAMP_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: \${{ secrets.RETROAMP_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: \${{ secrets.RETROAMP_KEY_ALIAS }}
-          KEY_PASSWORD: \${{ secrets.RETROAMP_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.RETROAMP_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RETROAMP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RETROAMP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RETROAMP_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -54,12 +54,12 @@ jobs:
       - name: Build signed release APK
         if: steps.signing.outputs.ready == 'true'
         env:
-          RETROAMP_KEYSTORE_PASSWORD: \${{ secrets.RETROAMP_KEYSTORE_PASSWORD }}
-          RETROAMP_KEY_ALIAS: \${{ secrets.RETROAMP_KEY_ALIAS }}
-          RETROAMP_KEY_PASSWORD: \${{ secrets.RETROAMP_KEY_PASSWORD }}
+          RETROAMP_KEYSTORE_PASSWORD: ${{ secrets.RETROAMP_KEYSTORE_PASSWORD }}
+          RETROAMP_KEY_ALIAS: ${{ secrets.RETROAMP_KEY_ALIAS }}
+          RETROAMP_KEY_PASSWORD: ${{ secrets.RETROAMP_KEY_PASSWORD }}
         run: |
-          VERSION="0.1.\${{ github.run_number }}"
-          gradle assembleRelease -PVERSION_CODE=\${{ github.run_number }} -PVERSION_NAME="$VERSION"
+          VERSION="0.1.${{ github.run_number }}"
+          gradle assembleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME="$VERSION"
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk "release/RetroAmp-$VERSION.apk"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose --print-certs "release/RetroAmp-$VERSION.apk"
@@ -68,16 +68,16 @@ jobs:
         if: github.event_name == 'pull_request' || steps.signing.outputs.ready != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: retroamp-debug-\${{ github.run_number }}
+          name: retroamp-debug-${{ github.run_number }}
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
 
       - name: Publish signed GitHub Release
         if: github.event_name == 'push' && steps.signing.outputs.ready == 'true'
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="0.1.\${{ github.run_number }}"
+          VERSION="0.1.${{ github.run_number }}"
           TAG="v$VERSION"
           gh release create "$TAG" "release/RetroAmp-$VERSION.apk#RetroAmp $VERSION — signed APK" \
             --title "RetroAmp $VERSION" \
