@@ -58,41 +58,16 @@ class SkinStore(context: Context) {
             }
         }
 
-        val entries = mutableSetOf<String>()
-        var expandedBytes = 0L
-        var entryCount = 0
-        try {
-            ZipInputStream(target.inputStream()).use { zip ->
-                var entry = zip.nextEntry
-                while (entry != null) {
-                    entryCount += 1
-                    require(entryCount <= MAX_ENTRIES) { "Skin archive contains too many files" }
-                    val normalized = entry.name.replace('\\', '/')
-                    require(!normalized.startsWith("/") && normalized.split('/').none { it == ".." }) {
-                        "Unsafe path in skin archive"
-                    }
-                    if (!entry.isDirectory) {
-                        entries.add(normalized.substringAfterLast('/').lowercase())
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = zip.read(buffer)
-                            if (count < 0) break
-                            expandedBytes += count
-                            require(expandedBytes <= MAX_EXPANDED_BYTES) { "Expanded skin archive is too large" }
-                        }
-                    }
-                    zip.closeEntry()
-                    entry = zip.nextEntry
-                }
-            }
+        val archive = try {
+            target.inputStream().use { SkinArchiveReader.read(it) }
         } catch (error: Exception) {
             target.delete()
             if (error is IllegalArgumentException) throw error
             throw IllegalArgumentException("This is not a valid .wsz ZIP skin archive", error)
         }
 
-        require(entries.isNotEmpty()) { "The skin archive is empty" }
-        require(entries.any { it.endsWith(".bmp") || it.endsWith(".png") || it.endsWith(".txt") }) {
+        require(archive.assets.keys.any { it.endsWith(".bmp") || it.endsWith(".png") || it.endsWith(".txt") }) {
+            target.delete()
             "The archive does not contain recognizable classic skin assets"
         }
 
@@ -106,6 +81,15 @@ class SkinStore(context: Context) {
         writeSavedSkins(readSavedSkins() + skin)
         preferences.edit().putString(KEY_SELECTED, skin.id).apply()
         return skin
+    }
+
+    fun skinAsset(skinId: String, assetName: String): ByteArray? {
+        if (!skinId.startsWith("wsz-")) return null
+        val archiveFile = File(importedDirectory, skinId.removePrefix("wsz-") + ".wsz")
+        if (!archiveFile.isFile) return null
+        return runCatching {
+            archiveFile.inputStream().use { SkinArchiveReader.read(it).asset(assetName) }
+        }.getOrNull()
     }
 
     private fun readSavedSkins(): List<SkinDefinition> {
