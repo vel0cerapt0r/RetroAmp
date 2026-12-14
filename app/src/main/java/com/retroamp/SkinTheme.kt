@@ -1,0 +1,68 @@
+package com.retroamp
+
+data class SkinPalette(
+    val background: Int,
+    val panel: Int,
+    val accent: Int,
+    val text: Int,
+    val row: Int,
+    val muted: Int
+) {
+    companion object {
+        fun fromHex(
+            background: String,
+            panel: String,
+            accent: String,
+            text: String,
+            row: String = "#242832",
+            muted: String = "#9DA9BA"
+        ) = SkinPalette(
+            parseColor(background),
+            parseColor(panel),
+            parseColor(accent),
+            parseColor(text),
+            parseColor(row),
+            parseColor(muted)
+        )
+
+        private fun parseColor(value: String): Int {
+            val normalized = value.removePrefix("#")
+            require(normalized.matches(Regex("([0-9a-fA-F]{6}|[0-9a-fA-F]{8})"))) {
+                "Color must be #RRGGBB or #AARRGGBB"
+            }
+            val parsed = normalized.toLong(16)
+            return if (normalized.length == 6) (0xFF000000L or parsed).toInt() else parsed.toInt()
+        }
+    }
+}
+
+data class SkinDefinition(
+    val id: String,
+    val name: String,
+    val description: String,
+    val palette: SkinPalette,
+    val imported: Boolean = false
+)
+
+object SkinCatalog {
+    val builtIns = listOf(
+        SkinDefinition(
+            "classic-silver", "Classic Silver", "Silver and blue, inspired by classic desktop players",
+            SkinPalette.fromHex("#17191F", "#303A50", "#9DE5FF", "#F1F4FA", "#242832", "#9DA9BA")
+        ),
+        SkinDefinition(
+            "dark-retro", "Dark Retro", "Dark graphite with cool blue highlights",
+            SkinPalette.fromHex("#0D1117", "#202936", "#67B7FF", "#F0F4F8", "#171F2A", "#91A0B2")
+        ),
+        SkinDefinition(
+            "neon", "Neon", "Deep violet with electric cyan",
+            SkinPalette.fromHex("#100B1D", "#26143B", "#43F5E7", "#FFF4FF", "#1C1230", "#B69BCB")
+        ),
+        SkinDefinition(
+            "minimal", "Minimal", "Clean light graphite with warm amber",
+            SkinPalette.fromHex("#E5E7EB", "#F8FAFC", "#B45309", "#17202A", "#D7DCE3", "#596579")
+        )
+    )
+
+    fun find(id: String): SkinDefinition? = builtIns.firstOrNull { it.id == id }
+}
