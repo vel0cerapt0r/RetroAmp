@@ -1,6 +1,7 @@
 package com.retroamp
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -47,12 +48,16 @@ class MainActivity : ComponentActivity() {
     private lateinit var musicLibrary: MusicLibrary
     private lateinit var audioPlayer: AudioPlayer
     private lateinit var skinStore: SkinStore
+    private lateinit var sourceStore: MusicSourceStore
+    private lateinit var collectionStore: MusicCollectionStore
 
+    private var allTracks by mutableStateOf<List<Track>>(emptyList())
     private var tracks by mutableStateOf<List<Track>>(emptyList())
     private var selectedTrack by mutableStateOf<Track?>(null)
     private var playing by mutableStateOf(false)
     private var skins by mutableStateOf<List<SkinDefinition>>(emptyList())
     private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
+    private var collections by mutableStateOf<List<MusicCollection>>(emptyList())
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -64,13 +69,42 @@ class MainActivity : ComponentActivity() {
             if (uri != null) importSkin(uri)
         }
 
+    private val folderPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+            if (uri != null) {
+                runCatching {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    sourceStore.addFolder(uri)
+                    loadMusic()
+                    toast("Folder added to music sources")
+                }.onFailure { toast(it.message ?: "Could not add folder") }
+            }
+        }
+
+    private val filesPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+            if (uris.isNotEmpty()) {
+                uris.forEach { uri ->
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                }
+                sourceStore.addFiles(uris)
+                loadMusic()
+                toast("${uris.size} audio file(s) added")
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        musicLibrary = MusicLibrary(contentResolver)
+        musicLibrary = MusicLibrary(contentResolver, this)
         audioPlayer = AudioPlayer(this)
         skinStore = SkinStore(this)
+        sourceStore = MusicSourceStore(this)
+        collectionStore = MusicCollectionStore(this)
         skins = skinStore.allSkins()
         selectedSkin = skinStore.selectedSkin()
+        collections = collectionStore.all()
 
         setContent {
             MaterialTheme {
@@ -81,21 +115,30 @@ class MainActivity : ComponentActivity() {
                         playing = playing,
                         skins = skins,
                         selectedSkin = selectedSkin,
+                        collections = collections,
+                        folderCount = sourceStore.folders().size,
+                        fileCount = sourceStore.files().size,
                         onTrackSelected = ::playTrack,
                         onPlayPause = ::togglePlayback,
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
                         onStop = ::stopPlayback,
                         onRescan = ::requestMusicPermission,
+                        onAddFolder = { folderPickerLauncher.launch(null) },
+                        onAddFiles = { filesPickerLauncher.launch(arrayOf("audio/*")) },
                         onSelectSkin = ::selectSkin,
                         onCreateSkin = ::createSkin,
-                        onImportSkin = ::openSkinPicker
+                        onImportSkin = ::openSkinPicker,
+                        onCreateCollection = ::createCollection,
+                        onSelectCollection = ::selectCollection
                     )
                 }
             }
         }
         requestMusicPermission()
     }
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     private fun requestMusicPermission() {
         val permission = if (Build.VERSION.SDK_INT >= 33) {
@@ -111,7 +154,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun loadMusic() {
-        tracks = musicLibrary.loadTracks()
+        allTracks = musicLibrary.loadTracks(sourceStore.folders(), sourceStore.files())
+        tracks = allTracks
+        collections = collectionStore.all()
     }
 
     private fun playTrack(track: Track) {
@@ -151,9 +196,9 @@ class MainActivity : ComponentActivity() {
         try {
             selectedSkin = skinStore.createCustom(name, palette)
             skins = skinStore.allSkins()
-            Toast.makeText(this, "Theme saved", Toast.LENGTH_SHORT).show()
+            toast("Theme saved")
         } catch (error: Exception) {
-            Toast.makeText(this, error.message ?: "Could not save theme", Toast.LENGTH_LONG).show()
+            toast(error.message ?: "Could not save theme")
         }
     }
 
@@ -168,10 +213,26 @@ class MainActivity : ComponentActivity() {
                 ?: throw IllegalArgumentException("Cannot read selected file")
             stream.use { selectedSkin = skinStore.importWsz(name, it) }
             skins = skinStore.allSkins()
-            Toast.makeText(this, "Skin package imported. Classic palette preview applied.", Toast.LENGTH_LONG).show()
+            toast("Skin package imported")
         } catch (error: Exception) {
-            Toast.makeText(this, error.message ?: "Skin import failed", Toast.LENGTH_LONG).show()
+            toast(error.message ?: "Skin import failed")
         }
+    }
+
+    private fun createCollection(name: String, isLibrary: Boolean) {
+        try {
+            collectionStore.create(name, tracks, isLibrary)
+            collections = collectionStore.all()
+            toast(if (isLibrary) "Music library saved" else "Playlist saved")
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not save collection")
+        }
+    }
+
+    private fun selectCollection(collection: MusicCollection) {
+        tracks = collectionStore.tracks(collection, allTracks)
+        selectedTrack = null
+        toast("${collection.name}: ${tracks.size} tracks")
     }
 
     override fun onDestroy() {
@@ -187,18 +248,28 @@ private fun RetroAmpScreen(
     playing: Boolean,
     skins: List<SkinDefinition>,
     selectedSkin: SkinDefinition,
+    collections: List<MusicCollection>,
+    folderCount: Int,
+    fileCount: Int,
     onTrackSelected: (Track) -> Unit,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStop: () -> Unit,
     onRescan: () -> Unit,
+    onAddFolder: () -> Unit,
+    onAddFiles: () -> Unit,
     onSelectSkin: (String) -> Unit,
     onCreateSkin: (String, SkinPalette) -> Unit,
-    onImportSkin: () -> Unit
+    onImportSkin: () -> Unit,
+    onCreateCollection: (String, Boolean) -> Unit,
+    onSelectCollection: (MusicCollection) -> Unit
 ) {
     var showSkins by remember { mutableStateOf(false) }
     var showCreateSkin by remember { mutableStateOf(false) }
+    var showCollections by remember { mutableStateOf(false) }
+    var showCreateCollection by remember { mutableStateOf(false) }
+    var createAsLibrary by remember { mutableStateOf(false) }
     val palette = selectedSkin.palette
 
     Column(
@@ -214,8 +285,13 @@ private fun RetroAmpScreen(
                 Text("RETROAMP", color = Color(palette.text), fontSize = 14.sp)
                 Text(selectedSkin.name, color = Color(palette.accent), fontSize = 11.sp)
             }
-            OutlinedButton(onClick = { showSkins = true }) {
-                Text("SKINS", color = Color(palette.accent))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { showCollections = true }) {
+                    Text("LIBRARY / PLAYLISTS", color = Color(palette.accent), fontSize = 10.sp)
+                }
+                OutlinedButton(onClick = { showSkins = true }) {
+                    Text("SKINS", color = Color(palette.accent))
+                }
             }
         }
 
@@ -245,18 +321,28 @@ private fun RetroAmpScreen(
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("PLAYLIST · ${tracks.size} TRACKS", color = Color(palette.accent), fontSize = 12.sp)
+            Text("TRACKS · ${tracks.size}", color = Color(palette.accent), fontSize = 12.sp)
             Text("RESCAN", color = Color(palette.accent), fontSize = 12.sp, modifier = Modifier.clickable(onClick = onRescan))
         }
 
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onAddFolder, modifier = Modifier.weight(1f)) {
+                Text("＋ FOLDER", color = Color(palette.accent), fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = onAddFiles, modifier = Modifier.weight(1f)) {
+                Text("＋ FILES", color = Color(palette.accent), fontSize = 11.sp)
+            }
+        }
+        Text("Sources: $folderCount folders · $fileCount files", color = Color(palette.muted), fontSize = 10.sp)
+
         if (tracks.isEmpty()) {
-            Text("No audio files found. Allow music access or add audio files to your device.", color = Color(palette.muted), fontSize = 13.sp)
+            Text("No audio found. Add a folder or select audio files.", color = Color(palette.muted), fontSize = 13.sp)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                itemsIndexed(tracks) { index, track ->
+                itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
                     Row(
                         modifier = Modifier.fillMaxWidth()
-                            .background(Color(if (track.id == selectedTrack?.id) palette.panel else palette.row), RoundedCornerShape(4.dp))
+                            .background(Color(if (track.uri == selectedTrack?.uri) palette.panel else palette.row), RoundedCornerShape(4.dp))
                             .clickable { onTrackSelected(track) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -282,10 +368,7 @@ private fun RetroAmpScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .background(Color(skin.palette.background), RoundedCornerShape(6.dp))
-                                .clickable {
-                                    onSelectSkin(skin.id)
-                                    showSkins = false
-                                }.padding(10.dp),
+                                .clickable { onSelectSkin(skin.id); showSkins = false }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -299,12 +382,8 @@ private fun RetroAmpScreen(
             },
             confirmButton = {
                 Column {
-                    TextButton(onClick = { showSkins = false; showCreateSkin = true }) {
-                        Text("CREATE MY SKIN", color = Color(palette.accent))
-                    }
-                    TextButton(onClick = { showSkins = false; onImportSkin() }) {
-                        Text("IMPORT .WSZ", color = Color(palette.accent))
-                    }
+                    TextButton(onClick = { showSkins = false; showCreateSkin = true }) { Text("CREATE MY SKIN", color = Color(palette.accent)) }
+                    TextButton(onClick = { showSkins = false; onImportSkin() }) { Text("IMPORT .WSZ", color = Color(palette.accent)) }
                 }
             },
             dismissButton = { TextButton(onClick = { showSkins = false }) { Text("CLOSE") } }
@@ -315,12 +394,74 @@ private fun RetroAmpScreen(
         CreateSkinDialog(
             current = selectedSkin.palette,
             onDismiss = { showCreateSkin = false },
-            onSave = { name, colors ->
-                onCreateSkin(name, colors)
-                showCreateSkin = false
-            }
+            onSave = { name, colors -> onCreateSkin(name, colors); showCreateSkin = false }
         )
     }
+
+    if (showCollections) {
+        AlertDialog(
+            onDismissRequest = { showCollections = false },
+            containerColor = Color(palette.panel),
+            title = { Text("Music libraries & playlists", color = Color(palette.text)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (collections.isEmpty()) Text("No saved collections yet.", color = Color(palette.muted))
+                    collections.forEach { collection ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(Color(palette.row), RoundedCornerShape(5.dp))
+                                .clickable { onSelectCollection(collection); showCollections = false }.padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(if (collection.isLibrary) "▣  ${collection.name}" else "♫  ${collection.name}", color = Color(palette.text))
+                            Text("${collection.trackUris.size}", color = Color(palette.accent))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { createAsLibrary = false; showCollections = false; showCreateCollection = true }) {
+                        Text("＋ CREATE PLAYLIST", color = Color(palette.accent))
+                    }
+                    TextButton(onClick = { createAsLibrary = true; showCollections = false; showCreateCollection = true }) {
+                        Text("＋ CREATE LIBRARY", color = Color(palette.accent))
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showCollections = false }) { Text("CLOSE") } }
+        )
+    }
+
+    if (showCreateCollection) {
+        CreateCollectionDialog(
+            isLibrary = createAsLibrary,
+            onDismiss = { showCreateCollection = false },
+            onSave = { name -> onCreateCollection(name, createAsLibrary); showCreateCollection = false }
+        )
+    }
+}
+
+@Composable
+private fun CreateCollectionDialog(
+    isLibrary: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isLibrary) "Create music library" else "Create playlist") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextField(value = name, onValueChange = { name = it.take(48) }, label = { Text("Name") }, singleLine = true)
+                Text("The current track list (${"current"}) will be saved in this collection.", fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("SAVE") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } }
+    )
 }
 
 @Composable
@@ -352,14 +493,11 @@ private fun CreateSkinDialog(
         confirmButton = {
             Button(onClick = {
                 try {
-                    val palette = SkinPalette.fromHex(backgroundHex, panelHex, accentHex, textHex)
-                    onSave(name, palette)
+                    onSave(name, SkinPalette.fromHex(backgroundHex, panelHex, accentHex, textHex))
                 } catch (_: IllegalArgumentException) {
                     error = "Use valid #RRGGBB color values."
                 }
-            }, enabled = name.isNotBlank()) {
-                Text("SAVE")
-            }
+            }, enabled = name.isNotBlank()) { Text("SAVE") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } }
     )
