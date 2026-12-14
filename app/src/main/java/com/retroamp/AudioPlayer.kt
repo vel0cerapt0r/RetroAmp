@@ -14,10 +14,32 @@ class AudioPlayer(context: Context) {
         player.play()
     }
 
-    fun toggle(): Boolean {
+    fun toggle() {
         if (player.isPlaying) player.pause() else player.play()
-        return true
     }
+
+    fun previous() {
+        if (player.currentPosition > 3_000L) {
+            player.seekTo(0L)
+        } else if (player.hasPreviousMediaItem()) {
+            player.seekToPreviousMediaItem()
+        }
+        player.play()
+    }
+
+    fun next() {
+        if (player.hasNextMediaItem()) {
+            player.seekToNextMediaItem()
+            player.play()
+        }
+    }
+
+    fun stop() {
+        player.pause()
+        player.seekTo(0L)
+    }
+
+    fun currentIndex(): Int = player.currentMediaItemIndex
 
     fun isPlaying(): Boolean = player.isPlaying
 
