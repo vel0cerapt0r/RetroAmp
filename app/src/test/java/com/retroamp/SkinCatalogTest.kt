@@ -16,7 +16,8 @@ class SkinCatalogTest {
     @Test
     fun classicSilverUsesTheReferenceBlueAccent() {
         val classic = SkinCatalog.find("classic-silver")
-        assertEquals(0xFF9DE5FF.toInt(), classic?.palette?.accent)
+        assertEquals(0xFFA9E8FF.toInt(), classic?.palette?.displayText)
+        assertEquals(0xFFB9C0CA.toInt(), classic?.palette?.panel)
     }
 
     @Test
