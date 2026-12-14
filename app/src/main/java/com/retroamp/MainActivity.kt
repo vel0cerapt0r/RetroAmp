@@ -10,6 +10,11 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -241,117 +246,69 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
+
 @Composable
 private fun RetroAmpScreen(
-    tracks: List<Track>,
-    selectedTrack: Track?,
-    playing: Boolean,
-    skins: List<SkinDefinition>,
-    selectedSkin: SkinDefinition,
-    collections: List<MusicCollection>,
-    folderCount: Int,
-    fileCount: Int,
-    onTrackSelected: (Track) -> Unit,
-    onPlayPause: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onStop: () -> Unit,
-    onRescan: () -> Unit,
-    onAddFolder: () -> Unit,
-    onAddFiles: () -> Unit,
-    onSelectSkin: (String) -> Unit,
-    onCreateSkin: (String, SkinPalette) -> Unit,
-    onImportSkin: () -> Unit,
-    onCreateCollection: (String, Boolean) -> Unit,
+    tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
+    skins: List<SkinDefinition>, selectedSkin: SkinDefinition,
+    collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
+    onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit,
+    onRescan: () -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
+    onSelectSkin: (String) -> Unit, onCreateSkin: (String, SkinPalette) -> Unit,
+    onImportSkin: () -> Unit, onCreateCollection: (String, Boolean) -> Unit,
     onSelectCollection: (MusicCollection) -> Unit
 ) {
+    var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
     var showSkins by remember { mutableStateOf(false) }
     var showCreateSkin by remember { mutableStateOf(false) }
-    var showCollections by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
     var createAsLibrary by remember { mutableStateOf(false) }
     val palette = selectedSkin.palette
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(Color(palette.background)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text("RETROAMP", color = Color(palette.text), fontSize = 14.sp)
-                Text(selectedSkin.name, color = Color(palette.accent), fontSize = 11.sp)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { showCollections = true }) {
-                    Text("LIBRARY / PLAYLISTS", color = Color(palette.accent), fontSize = 10.sp)
-                }
-                OutlinedButton(onClick = { showSkins = true }) {
-                    Text("SKINS", color = Color(palette.accent))
-                }
-            }
-        }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(palette.background))) {
+        val desktop = RetroAmpLayout.mode(maxWidth.value, maxHeight.value) == RetroAmpLayoutMode.LANDSCAPE
+        Column(Modifier.fillMaxSize().padding(if (desktop) 5.dp else 7.dp)) {
+            ClassicMenuBar(palette, onAddFiles, onPlayPause, { showSkins = true },
+                { activeWindow = RetroAmpWindow.LIBRARY }, { activeWindow = RetroAmpWindow.MAIN })
 
-        Column(
-            modifier = Modifier.fillMaxWidth().background(Color(palette.panel), RoundedCornerShape(8.dp)).padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("RETROAMP PLAYER", color = Color(palette.text), fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth().background(Color(palette.display), RoundedCornerShape(4.dp)).padding(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(selectedTrack?.title ?: "NO TRACK SELECTED", color = Color(palette.displayText), fontSize = 16.sp, maxLines = 1)
-                Text(selectedTrack?.artist ?: "Select music from your library", color = Color(palette.displayText).copy(alpha = 0.78f), fontSize = 12.sp, maxLines = 1)
-            }
-            Row(
-                modifier = Modifier.padding(top = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PlayerButton("⏮", palette, onPrevious)
-                PlayerButton(if (playing) "Ⅱ" else "▶", palette, onPlayPause)
-                PlayerButton("⏹", palette, onStop)
-                PlayerButton("⏭", palette, onNext)
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("TRACKS · ${tracks.size}", color = Color(palette.accent), fontSize = 12.sp)
-            Text("RESCAN", color = Color(palette.accent), fontSize = 12.sp, modifier = Modifier.clickable(onClick = onRescan))
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onAddFolder, modifier = Modifier.weight(1f)) {
-                Text("＋ FOLDER", color = Color(palette.accent), fontSize = 11.sp)
-            }
-            OutlinedButton(onClick = onAddFiles, modifier = Modifier.weight(1f)) {
-                Text("＋ FILES", color = Color(palette.accent), fontSize = 11.sp)
-            }
-        }
-        Text("Sources: $folderCount folders · $fileCount files", color = Color(palette.muted), fontSize = 10.sp)
-
-        if (tracks.isEmpty()) {
-            Text("No audio found. Add a folder or select audio files.", color = Color(palette.muted), fontSize = 13.sp)
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .background(Color(if (track.uri == selectedTrack?.uri) palette.panel else palette.row), RoundedCornerShape(4.dp))
-                            .clickable { onTrackSelected(track) }.padding(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            if (desktop) {
+                Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing,
+                            onPlayPause, onPrevious, onNext, onStop)
+                        ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
+                    }
+                    ClassicPlaylistWindow(
+                        Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan
                     ) {
-                        Text("%02d".format(index + 1), color = Color(palette.muted), fontSize = 12.sp)
-                        Column {
-                            Text(track.title, color = Color(palette.text), fontSize = 13.sp, maxLines = 1)
-                            Text(track.artist, color = Color(palette.muted), fontSize = 11.sp, maxLines = 1)
+                        createAsLibrary = false
+                        showCreateCollection = true
+                    }
+                }
+            } else {
+                ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
+                    playing, onPlayPause, onPrevious, onNext, onStop)
+                Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
+                    when (activeWindow) {
+                        RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
+                            ClassicLibraryWindow(palette, tracks, collections, folderCount, fileCount,
+                                onTrackSelected, onSelectCollection, onRescan)
+                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
+                        RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
+                            Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
+                            onAddFolder, onAddFiles, onRescan
+                        ) {
+                            createAsLibrary = false
+                            showCreateCollection = true
                         }
                     }
+                }
+                ClassicWindowTabs(palette, activeWindow, { activeWindow = it }) {
+                    createAsLibrary = true
+                    showCreateCollection = true
                 }
             }
         }
@@ -359,85 +316,256 @@ private fun RetroAmpScreen(
 
     if (showSkins) {
         AlertDialog(
-            onDismissRequest = { showSkins = false },
-            containerColor = Color(palette.panel),
-            title = { Text("Choose a skin", color = Color(palette.text)) },
+            onDismissRequest = { showSkins = false }, containerColor = Color(palette.panel),
+            title = { Text("WINAMP SKINS", color = Color(palette.text)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     skins.forEach { skin ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .background(Color(skin.palette.background), RoundedCornerShape(6.dp))
-                                .clickable { onSelectSkin(skin.id); showSkins = false }.padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                        Row(Modifier.fillMaxWidth().background(Color(skin.palette.background))
+                            .clickable { onSelectSkin(skin.id); showSkins = false }.padding(9.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
                                 Text(skin.name, color = Color(skin.palette.text))
-                                Text(skin.description, color = Color(skin.palette.muted), fontSize = 10.sp, maxLines = 2)
+                                Text(skin.description, color = Color(skin.palette.muted), fontSize = 10.sp)
                             }
-                            if (skin.id == selectedSkin.id) Text("✓", color = Color(skin.palette.accent))
+                            if (skin.id == selectedSkin.id) Text("●", color = Color(skin.palette.accent))
                         }
                     }
                 }
             },
             confirmButton = {
                 Column {
-                    TextButton(onClick = { showSkins = false; showCreateSkin = true }) { Text("CREATE MY SKIN", color = Color(palette.accent)) }
-                    TextButton(onClick = { showSkins = false; onImportSkin() }) { Text("IMPORT .WSZ", color = Color(palette.accent)) }
+                    TextButton(onClick = { showSkins = false; showCreateSkin = true }) { Text("CREATE SKIN") }
+                    TextButton(onClick = { showSkins = false; onImportSkin() }) { Text("IMPORT .WSZ") }
                 }
             },
             dismissButton = { TextButton(onClick = { showSkins = false }) { Text("CLOSE") } }
         )
     }
-
-    if (showCreateSkin) {
-        CreateSkinDialog(
-            current = selectedSkin.palette,
-            onDismiss = { showCreateSkin = false },
-            onSave = { name, colors -> onCreateSkin(name, colors); showCreateSkin = false }
-        )
+    if (showCreateSkin) CreateSkinDialog(selectedSkin.palette, { showCreateSkin = false }) { name, colors ->
+        onCreateSkin(name, colors); showCreateSkin = false
     }
+    if (showCreateCollection) CreateCollectionDialog(createAsLibrary, { showCreateCollection = false }) { name ->
+        onCreateCollection(name, createAsLibrary); showCreateCollection = false
+    }
+}
 
-    if (showCollections) {
-        AlertDialog(
-            onDismissRequest = { showCollections = false },
-            containerColor = Color(palette.panel),
-            title = { Text("Music libraries & playlists", color = Color(palette.text)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (collections.isEmpty()) Text("No saved collections yet.", color = Color(palette.muted))
-                    collections.forEach { collection ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().background(Color(palette.row), RoundedCornerShape(5.dp))
-                                .clickable { onSelectCollection(collection); showCollections = false }.padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(if (collection.isLibrary) "▣  ${collection.name}" else "♫  ${collection.name}", color = Color(palette.text))
-                            Text("${collection.trackUris.size}", color = Color(palette.accent))
+@Composable
+private fun ClassicMenuBar(
+    palette: SkinPalette, onFile: () -> Unit, onPlay: () -> Unit,
+    onOptions: () -> Unit, onView: () -> Unit, onHelp: () -> Unit
+) {
+    Row(Modifier.fillMaxWidth().background(Color(palette.panel))
+        .border(1.dp, Color(palette.muted).copy(alpha = .65f)).padding(horizontal = 5.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+        listOf("FILE" to onFile, "PLAY" to onPlay, "OPTIONS" to onOptions,
+            "VIEW" to onView, "HELP" to onHelp).forEach { (label, action) ->
+            Text(label, color = Color(palette.text), fontSize = 10.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                modifier = Modifier.clickable(onClick = action).padding(vertical = 3.dp))
+        }
+    }
+}
+
+@Composable
+private fun ClassicWindowFrame(
+    title: String, palette: SkinPalette, modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(modifier.background(Color(palette.panel)).border(1.dp, Color(palette.muted).copy(alpha = .9f))) {
+        Row(Modifier.fillMaxWidth().background(Color(palette.display))
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Color(palette.displayText), fontSize = 10.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            Text("▁  □  ×", color = Color(palette.displayText), fontSize = 10.sp)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun ClassicPlayerWindow(
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean,
+    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit
+) {
+    ClassicWindowFrame("RETROAMP  •  MAIN PLAYER", palette, modifier) {
+        Column(Modifier.fillMaxWidth().padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth().background(Color(palette.display)).padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(selectedTrack?.title ?: "RETROAMP", color = Color(palette.displayText),
+                        fontSize = 13.sp, maxLines = 1,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                    Text(selectedTrack?.artist ?: "CLASSIC AUDIO PLAYER",
+                        color = Color(palette.displayText).copy(alpha = .8f), fontSize = 9.sp, maxLines = 1)
+                }
+                Text(if (playing) "▶" else "■", color = Color(palette.displayText), fontSize = 15.sp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("00:00", color = Color(palette.accent), fontSize = 10.sp)
+                Text("STEREO  •  44 kHz", color = Color(palette.muted), fontSize = 8.sp)
+                Text("128 kbps", color = Color(palette.accent), fontSize = 9.sp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                ClassicTransportButton("◀◀", palette, onPrevious)
+                ClassicTransportButton(if (playing) "Ⅱ" else "▶", palette, onPlayPause, true)
+                ClassicTransportButton("■", palette, onStop)
+                ClassicTransportButton("▶▶", palette, onNext)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicTransportButton(label: String, palette: SkinPalette,
+    onClick: () -> Unit, highlighted: Boolean = false) {
+    Text(label, color = if (highlighted) Color(palette.accent) else Color(palette.text),
+        fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        modifier = Modifier.clickable(onClick = onClick).background(Color(palette.row))
+            .border(1.dp, Color(palette.muted).copy(alpha = .7f)).padding(horizontal = 10.dp, vertical = 3.dp))
+}
+
+@Composable
+private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
+    ClassicWindowFrame("EQUALIZER  •  10 BANDS", palette, modifier) {
+        Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("ON", color = Color(palette.accent), fontSize = 9.sp)
+                Text("AUTO", color = Color(palette.muted), fontSize = 9.sp)
+                Text("PRESETS ▾", color = Color(palette.accent), fontSize = 9.sp)
+            }
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom) {
+                listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
+                    .forEachIndexed { index, band ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.weight(1f).width(13.dp).background(Color(palette.display))
+                                .border(1.dp, Color(palette.muted)), contentAlignment = Alignment.BottomCenter) {
+                                Box(Modifier.fillMaxWidth().fillMaxHeight(
+                                    listOf(.35f,.48f,.62f,.72f,.55f,.68f,.44f,.58f,.39f,.5f)[index]
+                                ).background(Color(palette.accent)))
+                            }
+                            Text(band, color = Color(palette.muted), fontSize = 7.sp)
+                        }
+                    }
+            }
+            Text("Equalizer display • DSP controls are a separate implementation stage",
+                color = Color(palette.muted), fontSize = 8.sp)
+        }
+    }
+}
+
+@Composable
+private fun ClassicPlaylistWindow(
+    modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
+    onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
+    onRescan: () -> Unit, onNewPlaylist: () -> Unit
+) {
+    ClassicWindowFrame("PLAYLIST EDITOR  •  " + tracks.size + " TRACKS", palette, modifier) {
+        Column(Modifier.fillMaxSize().padding(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ClassicTool("ADD DIR", palette, onAddFolder)
+                ClassicTool("ADD FILE", palette, onAddFiles)
+                ClassicTool("RESCAN", palette, onRescan)
+                ClassicTool("SAVE", palette, onNewPlaylist)
+            }
+            Row(Modifier.fillMaxWidth().background(Color(palette.display)).padding(5.dp)) {
+                Text("#    TITLE", color = Color(palette.displayText), fontSize = 9.sp,
+                    modifier = Modifier.weight(1f))
+                Text("ARTIST", color = Color(palette.displayText), fontSize = 9.sp)
+            }
+            if (tracks.isEmpty()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(palette.muted), fontSize = 10.sp)
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Color(palette.row))) {
+                    itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
+                        Row(Modifier.fillMaxWidth().background(
+                            if (track.uri == selectedTrack?.uri) Color(palette.display)
+                            else Color(palette.row).copy(alpha = if (index % 2 == 0) 1f else .86f)
+                        ).clickable { onTrackSelected(track) }.padding(horizontal = 5.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("%02d.".format(index + 1), color = Color(palette.muted), fontSize = 9.sp)
+                            Text(track.title, color = Color(if (track.uri == selectedTrack?.uri)
+                                palette.displayText else palette.text), fontSize = 10.sp,
+                                maxLines = 1, modifier = Modifier.weight(1f).padding(start = 5.dp))
+                            Text(track.artist, color = Color(palette.muted), fontSize = 8.sp, maxLines = 1)
                         }
                     }
                 }
-            },
-            confirmButton = {
-                Column {
-                    TextButton(onClick = { createAsLibrary = false; showCollections = false; showCreateCollection = true }) {
-                        Text("＋ CREATE PLAYLIST", color = Color(palette.accent))
-                    }
-                    TextButton(onClick = { createAsLibrary = true; showCollections = false; showCreateCollection = true }) {
-                        Text("＋ CREATE LIBRARY", color = Color(palette.accent))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(tracks.size.toString() + " ITEMS", color = Color(palette.muted), fontSize = 8.sp)
+                Text("WINAMP-STYLE PLAYLIST", color = Color(palette.accent), fontSize = 8.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicLibraryWindow(
+    palette: SkinPalette, tracks: List<Track>, collections: List<MusicCollection>,
+    folderCount: Int, fileCount: Int, onTrackSelected: (Track) -> Unit,
+    onSelectCollection: (MusicCollection) -> Unit, onRescan: () -> Unit
+) {
+    ClassicWindowFrame("MEDIA LIBRARY", palette, Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(7.dp)) {
+            Text("LOCAL MUSIC", color = Color(palette.accent), fontSize = 10.sp)
+            Text(tracks.size.toString() + " tracks  •  " + folderCount + " folders  •  " + fileCount + " files",
+                color = Color(palette.muted), fontSize = 9.sp)
+            ClassicTool("RESCAN LIBRARY", palette, onRescan)
+            Text("PLAYLISTS & LIBRARIES", color = Color(palette.accent), fontSize = 9.sp)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                itemsIndexed(collections, key = { _, item -> item.id }) { _, collection ->
+                    Row(Modifier.fillMaxWidth().background(Color(palette.row))
+                        .clickable { onSelectCollection(collection) }.padding(7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text((if (collection.isLibrary) "▣ " else "♫ ") + collection.name,
+                            color = Color(palette.text), fontSize = 10.sp)
+                        Text(collection.trackUris.size.toString(), color = Color(palette.accent), fontSize = 9.sp)
                     }
                 }
-            },
-            dismissButton = { TextButton(onClick = { showCollections = false }) { Text("CLOSE") } }
-        )
+                item { Text("ALL TRACKS", color = Color(palette.accent), fontSize = 9.sp,
+                    modifier = Modifier.padding(vertical = 6.dp)) }
+                itemsIndexed(tracks, key = { _, track -> "library-" + track.uri }) { _, track ->
+                    Text(track.title + "  —  " + track.artist, color = Color(palette.text),
+                        fontSize = 9.sp, maxLines = 1,
+                        modifier = Modifier.fillMaxWidth().clickable { onTrackSelected(track) }.padding(5.dp))
+                }
+            }
+        }
     }
+}
 
-    if (showCreateCollection) {
-        CreateCollectionDialog(
-            isLibrary = createAsLibrary,
-            onDismiss = { showCreateCollection = false },
-            onSave = { name -> onCreateCollection(name, createAsLibrary); showCreateCollection = false }
-        )
+@Composable
+private fun ClassicTool(label: String, palette: SkinPalette, onClick: () -> Unit) {
+    Text(label, color = Color(palette.accent), fontSize = 8.sp,
+        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+        modifier = Modifier.clickable(onClick = onClick).border(1.dp, Color(palette.muted).copy(alpha = .8f))
+            .padding(horizontal = 5.dp, vertical = 4.dp))
+}
+
+@Composable
+private fun ClassicWindowTabs(
+    palette: SkinPalette, selected: RetroAmpWindow, onSelect: (RetroAmpWindow) -> Unit,
+    onCreateLibrary: () -> Unit
+) {
+    Row(Modifier.fillMaxWidth().background(Color(palette.panel)).border(1.dp, Color(palette.muted)).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        listOf(RetroAmpWindow.MAIN to "MAIN", RetroAmpWindow.EQUALIZER to "EQ",
+            RetroAmpWindow.PLAYLIST to "PLAYLIST", RetroAmpWindow.LIBRARY to "LIBRARY")
+            .forEach { (window, label) ->
+                Box(Modifier.weight(1f).background(
+                    if (selected == window) Color(palette.display) else Color(palette.row)
+                ).clickable { onSelect(window) }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = Color(if (selected == window) palette.displayText else palette.text),
+                        fontSize = 9.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                }
+            }
     }
 }
 
