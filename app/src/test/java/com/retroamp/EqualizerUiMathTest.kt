@@ -14,8 +14,8 @@ class EqualizerUiMathTest {
     }
 
     @Test fun upwardDragRaisesGainAndDownwardDragLowersGain() {
-        assertEquals(6f, EqualizerUiMath.gainAfterDrag(0f, -25f, 50f), 0.0001f)
-        assertEquals(-6f, EqualizerUiMath.gainAfterDrag(0f, 25f, 50f), 0.0001f)
+        assertEquals(6f, EqualizerUiMath.gainAfterDrag(0f, -12.5f, 50f), 0.0001f)
+        assertEquals(-6f, EqualizerUiMath.gainAfterDrag(0f, 12.5f, 50f), 0.0001f)
     }
 
     @Test fun dragCannotExceedTwelveDecibels() {
