@@ -14,6 +14,15 @@ data class WinampPositionSprites(
     }
 }
 
+data class WinampTimeSprites(
+    val targets: List<SpriteRect>
+) {
+    fun digitSource(digit: Int): SpriteRect {
+        require(digit in 0..9) { "Digit must be between 0 and 9" }
+        return SpriteRect(digit * 9, 0, 9, 13)
+    }
+}
+
 data class WinampVolumeSprites(
     val thumbSource: SpriteRect,
     val pressedThumbSource: SpriteRect,
@@ -36,6 +45,14 @@ object WinampMainSprites {
         thumbSource = SpriteRect(248, 0, 29, 10),
         pressedThumbSource = SpriteRect(278, 0, 29, 10),
         target = SpriteRect(16, 72, 248, 10)
+    )
+    val time = WinampTimeSprites(
+        targets = listOf(
+            SpriteRect(48, 26, 9, 13),
+            SpriteRect(60, 26, 9, 13),
+            SpriteRect(78, 26, 9, 13),
+            SpriteRect(90, 26, 9, 13)
+        )
     )
     val volume = WinampVolumeSprites(
         thumbSource = SpriteRect(15, 422, 14, 11),
