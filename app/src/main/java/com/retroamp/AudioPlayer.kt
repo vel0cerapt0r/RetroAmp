@@ -89,6 +89,8 @@ class AudioPlayer(
     fun seekTo(positionMs: Long) = withController {
         it.seekTo(positionMs.coerceAtLeast(0L).coerceAtMost(it.duration.takeIf { duration -> duration > 0L } ?: Long.MAX_VALUE))
     }
+    fun volume(): Float = controller?.volume?.coerceIn(0f, 1f) ?: 1f
+    fun setVolume(value: Float) = withController { it.volume = value.coerceIn(0f, 1f) }
 
     fun release() {
         pendingAction = null
