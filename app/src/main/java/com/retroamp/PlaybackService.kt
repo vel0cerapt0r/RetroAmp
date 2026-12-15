@@ -1,16 +1,20 @@
 package com.retroamp
 
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
+@UnstableApi
 class PlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
+    private val balanceProcessor = StereoBalanceAudioProcessor()
 
     override fun onCreate() {
         super.onCreate()
-        val playbackPlayer = ExoPlayer.Builder(this).build()
+        val renderersFactory = RetroAmpRenderersFactory(this, balanceProcessor)
+        val playbackPlayer = ExoPlayer.Builder(this, renderersFactory).build()
         player = playbackPlayer
         mediaSession = MediaSession.Builder(this, playbackPlayer).build()
     }
