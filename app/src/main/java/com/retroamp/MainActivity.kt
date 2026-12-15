@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var numbersSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var playbackVolume by mutableStateOf(1f)
     private var playbackPositionMs by mutableStateOf(0L)
     private var playbackDurationMs by mutableStateOf(0L)
@@ -162,6 +163,8 @@ class MainActivity : ComponentActivity() {
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
                         volumeSkinArtwork = volumeSkinArtwork,
+                        numbersSkinArtwork = numbersSkinArtwork,
+                        playbackTimeSeconds = playbackPositionMs / 1000L,
                         volumeLevel = playbackVolume,
                         positionProgress = if (playbackDurationMs > 0L) (playbackPositionMs.toFloat() / playbackDurationMs).coerceIn(0f, 1f) else 0f,
                         collections = collections,
@@ -249,6 +252,7 @@ class MainActivity : ComponentActivity() {
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
+        numbersSkinArtwork = skinStore.skinAsset(selectedSkin.id, "numbers.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
@@ -309,7 +313,7 @@ private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
-    volumeSkinArtwork: ByteArray?, volumeLevel: Float,
+    volumeSkinArtwork: ByteArray?, volumeLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit,
@@ -334,7 +338,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds,
                             onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange)
                         ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
@@ -452,6 +456,7 @@ private fun ClassicPlayerWindow(
     val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val volumeBitmap = remember(volumeSkinArtwork) { volumeSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val numbersBitmap = remember(numbersSkinArtwork) { numbersSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     if (skinBitmap != null) {
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
@@ -459,6 +464,25 @@ private fun ClassicPlayerWindow(
             Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
                 maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 modifier = Modifier.offset(x = 8.dp, y = 5.dp))
+            if (numbersBitmap != null) {
+                val time = WinampMainSprites.time
+                val totalSeconds = playbackTimeSeconds.coerceAtLeast(0L)
+                val minutes = (totalSeconds / 60L).coerceAtMost(99L).toInt()
+                val seconds = (totalSeconds % 60L).toInt()
+                val digits = listOf(minutes / 10, minutes % 10, seconds / 10, seconds % 10)
+                digits.forEachIndexed { index, digit ->
+                    val target = time.targets[index]
+                    val source = time.digitSource(digit)
+                    Canvas(
+                        Modifier.offset(x = scale * target.x.toFloat(), y = scale * target.y.toFloat())
+                            .size(width = scale * target.width.toFloat(), height = scale * target.height.toFloat())
+                    ) {
+                        drawImage(numbersBitmap, srcOffset = IntOffset(source.x, source.y),
+                            srcSize = IntSize(source.width, source.height),
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    }
+                }
+            }
             if (positionBitmap != null) {
                 val seek = WinampMainSprites.position
                 Canvas(
