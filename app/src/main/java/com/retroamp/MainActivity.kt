@@ -429,7 +429,8 @@ private fun ClassicPlayerWindow(
                 val spriteButtons = WinampTransportSprites.buttons
                 val visibleButtons = listOf(
                     spriteButtons[0] to onPrevious,
-                    (if (playing) spriteButtons[2] else spriteButtons[1]) to onPlayPause,
+                    spriteButtons[1] to onPlayPause,
+                    spriteButtons[2] to onPlayPause,
                     spriteButtons[3] to onStop,
                     spriteButtons[4] to onNext
                 )
