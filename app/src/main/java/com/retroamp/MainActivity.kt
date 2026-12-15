@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
         audioPlayer = AudioPlayer(this) {
             runOnUiThread {
                 playing = audioPlayer.isPlaying()
+                playbackVolume = audioPlayer.volume()
                 selectedTrack = tracks.getOrNull(audioPlayer.currentIndex()) ?: selectedTrack
                 positionHandler.removeCallbacks(positionTicker)
                 positionTicker.run()
@@ -334,7 +335,7 @@ private fun RetroAmpScreen(
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel,
-                            onPlayPause, onPrevious, onNext, onStop, onSeekTo)
+                            onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange)
                         ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
                     ClassicPlaylistWindow(
