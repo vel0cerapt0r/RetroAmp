@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -47,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -757,6 +759,11 @@ private fun ClassicPlaylistWindow(
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onNewPlaylist: () -> Unit
 ) {
+    val playlistState = rememberLazyListState()
+    val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
+    LaunchedEffect(selectedTrack?.uri, tracks) {
+        if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
+    }
     ClassicWindowFrame("PLAYLIST EDITOR  •  " + tracks.size + " TRACKS", palette, modifier) {
         Column(Modifier.fillMaxSize().padding(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -775,30 +782,41 @@ private fun ClassicPlaylistWindow(
                     Text("ADD MUSIC FILES OR FOLDERS", color = Color(palette.muted), fontSize = 10.sp)
                 }
             } else {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Color(palette.row))) {
+                LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxWidth()
+                    .background(Color(palette.row))) {
                     itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
+                        val isCurrentTrack = track.uri == selectedTrack?.uri
                         Row(Modifier.fillMaxWidth().background(
-                            if (track.uri == selectedTrack?.uri) Color(palette.display)
+                            if (isCurrentTrack) Color(palette.accent).copy(alpha = .24f)
                             else Color(palette.row).copy(alpha = if (index % 2 == 0) 1f else .86f)
-                        ).clickable { onTrackSelected(track) }.padding(horizontal = 5.dp, vertical = 5.dp),
+                        ).clickable { onTrackSelected(track) }
+                            .border(
+                                width = if (isCurrentTrack) 1.dp else 0.dp,
+                                color = if (isCurrentTrack) Color(palette.accent) else Color.Transparent
+                            ).padding(horizontal = 5.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("%02d.".format(index + 1), color = Color(palette.muted), fontSize = 9.sp)
-                            Text(track.title, color = Color(if (track.uri == selectedTrack?.uri)
-                                palette.displayText else palette.text), fontSize = 10.sp,
+                            Text(if (isCurrentTrack) "▶" else "%02d.".format(index + 1),
+                                color = if (isCurrentTrack) Color(palette.accent) else Color(palette.muted),
+                                fontSize = 9.sp)
+                            Text(track.title, color = if (isCurrentTrack) Color(palette.accent) else Color(palette.text),
+                                fontSize = 10.sp, fontWeight = if (isCurrentTrack)
+                                    androidx.compose.ui.text.font.FontWeight.Bold
+                                else androidx.compose.ui.text.font.FontWeight.Normal,
                                 maxLines = 1, modifier = Modifier.weight(1f).padding(start = 5.dp))
-                            Text(track.artist, color = Color(palette.muted), fontSize = 8.sp, maxLines = 1)
+                            Text(track.artist, color = if (isCurrentTrack) Color(palette.accent)
+                                else Color(palette.muted), fontSize = 8.sp, maxLines = 1)
                         }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(tracks.size.toString() + " ITEMS", color = Color(palette.muted), fontSize = 8.sp)
-                Text("WINAMP-STYLE PLAYLIST", color = Color(palette.accent), fontSize = 8.sp)
+                Text(if (playingIndex >= 0) "▶ NOW PLAYING" else "WINAMP-STYLE PLAYLIST",
+                    color = Color(palette.accent), fontSize = 8.sp)
             }
         }
     }
 }
-
 @Composable
 private fun ClassicLibraryWindow(
     palette: SkinPalette, tracks: List<Track>, collections: List<MusicCollection>,
