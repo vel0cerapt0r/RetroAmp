@@ -1,47 +1,124 @@
 package com.retroamp
 
+import android.content.ComponentName
 import android.content.Context
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 
-class AudioPlayer(context: Context) {
-    private val player = ExoPlayer.Builder(context).build()
+class AudioPlayer(
+    context: Context,
+    private val onStateChanged: () -> Unit = {}
+) {
+    private var controller: MediaController? = null
+    private var pendingAction: ((MediaController) -> Unit)? = null
+    private val future = MediaController.Builder(
+        context,
+        SessionToken(context, ComponentName(context, PlaybackService::class.java))
+    ).buildAsync()
+
+    init {
+        future.addListener({
+            runCatching { future.get() }.onSuccess { connected ->
+                controller = connected
+                connected.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) = onStateChanged()
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = onStateChanged()
+                    override fun onPlaybackStateChanged(playbackState: Int) = onStateChanged()
+                })
+                pendingAction?.invoke(connected)
+                pendingAction = null
+                onStateChanged()
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    private fun withController(action: (MediaController) -> Unit) {
+        val active = controller
+        if (active != null) action(active) else pendingAction = action
+    }
 
     fun play(queue: List<Track>, selected: Track) {
-        val startIndex = queue.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
-        player.setMediaItems(queue.map { MediaItem.fromUri(it.uri) }, startIndex, 0L)
-        player.prepare()
-        player.play()
-    }
-
-    fun toggle() {
-        if (player.isPlaying) player.pause() else player.play()
-    }
-
-    fun previous() {
-        if (player.currentPosition > 3_000L) {
-            player.seekTo(0L)
-        } else if (player.hasPreviousMediaItem()) {
-            player.seekToPreviousMediaItem()
+        val startIndex = PlaybackQueueRules.startIndex(queue.map { it.id.toString() }, selected.id.toString())
+        val items = queue.map { track ->
+            MediaItem.Builder()
+                .setMediaId(track.id.toString())
+                .setUri(track.uri)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .setAlbumTitle(track.album)
+                        .build()
+                )
+                .build()
         }
-        player.play()
-    }
-
-    fun next() {
-        if (player.hasNextMediaItem()) {
-            player.seekToNextMediaItem()
-            player.play()
+        withController {
+            it.setMediaItems(items, startIndex, 0L)
+            it.prepare()
+            it.play()
         }
     }
 
-    fun stop() {
-        player.pause()
-        player.seekTo(0L)
+    fun toggle() = withController { if (it.isPlaying) it.pause() else it.play() }
+
+    fun previous() = withController {
+        if (it.currentPosition > 3_000L) it.seekTo(0L) else it.seekToPreviousMediaItem()
+        it.play()
     }
 
-    fun currentIndex(): Int = player.currentMediaItemIndex
+    fun next() = withController {
+        if (it.hasNextMediaItem()) {
+            it.seekToNextMediaItem()
+            it.play()
+        }
+    }
 
-    fun isPlaying(): Boolean = player.isPlaying
+    fun stop() = withController {
+        it.pause()
+        it.seekTo(0L)
+    }
 
-    fun release() = player.release()
+    fun currentIndex(): Int = controller?.currentMediaItemIndex ?: 0
+    fun isPlaying(): Boolean = controller?.isPlaying == true
+    fun currentPosition(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
+    fun duration(): Long = controller?.duration?.takeIf { it > 0L } ?: 0L
+    fun seekTo(positionMs: Long) = withController {
+        it.seekTo(positionMs.coerceAtLeast(0L).coerceAtMost(it.duration.takeIf { duration -> duration > 0L } ?: Long.MAX_VALUE))
+    }
+    fun volume(): Float = controller?.volume?.coerceIn(0f, 1f) ?: 1f
+    fun setVolume(value: Float) = withController { it.volume = value.coerceIn(0f, 1f) }
+
+    fun balance(): Float = StereoBalanceSettings.value
+    fun setBalance(value: Float) {
+        StereoBalanceSettings.value = value.coerceIn(-1f, 1f)
+    }
+
+    fun shuffleEnabled(): Boolean = controller?.shuffleModeEnabled == true
+    fun setShuffleEnabled(enabled: Boolean) = withController { it.shuffleModeEnabled = enabled }
+    fun toggleShuffle() = withController { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+
+    fun repeatEnabled(): Boolean = controller?.repeatMode == Player.REPEAT_MODE_ALL
+    fun setRepeatEnabled(enabled: Boolean) = withController {
+        it.repeatMode = if (enabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+    }
+    fun toggleRepeat() = withController {
+        it.repeatMode = if (it.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
+    }
+
+    fun release() {
+        pendingAction = null
+        val active = controller
+        controller = null
+        if (active != null) {
+            MediaController.releaseFuture(future)
+        } else {
+            future.addListener({ MediaController.releaseFuture(future) }, ContextCompat.getMainExecutor(futureContext))
+        }
+    }
+
+    private val futureContext: Context = context.applicationContext
 }
