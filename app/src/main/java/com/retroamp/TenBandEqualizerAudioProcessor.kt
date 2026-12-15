@@ -87,6 +87,7 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
             return AudioProcessor.AudioFormat.NOT_SET
         }
         rebuild(inputAudioFormat.sampleRate)
+        PlaybackSpectrum.configure(inputAudioFormat.sampleRate)
         return inputAudioFormat
     }
 
@@ -108,6 +109,7 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         if (!EqualizerSettings.enabled) {
             output.put(inputBuffer)
             output.flip()
+            PlaybackSpectrum.consume(output, channels)
             return
         }
         val gains = EqualizerSettings.gains()
@@ -134,14 +136,17 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         }
         while (inputBuffer.hasRemaining()) output.put(inputBuffer.get())
         output.flip()
+        PlaybackSpectrum.consume(output, channels)
     }
 
     override fun onFlush() {
+        PlaybackSpectrum.reset()
         leftStates.forEach { it.reset() }
         rightStates.forEach { it.reset() }
     }
 
     override fun onReset() {
+        PlaybackSpectrum.reset()
         coefficients = emptyList()
         leftStates = emptyList()
         rightStates = emptyList()
