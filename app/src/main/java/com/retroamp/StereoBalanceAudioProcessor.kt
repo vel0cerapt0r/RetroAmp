@@ -92,7 +92,7 @@ class RetroAmpRenderersFactory(
     ): AudioSink {
         return DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(enableFloatOutput)
-            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+            .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
             .setAudioProcessors(arrayOf(balanceProcessor))
             .build()
     }
