@@ -436,8 +436,8 @@ private fun ClassicPlayerWindow(
                 visibleButtons.forEach { (sprite, action) ->
                     val source = sprite.normalSource
                     Canvas(
-                        Modifier.offset(x = scale * sprite.target.x, y = scale * sprite.target.y)
-                            .size(width = scale * sprite.target.width, height = scale * sprite.target.height)
+                        Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
+                            .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
                             .clickable(onClick = action)
                     ) {
                         drawImage(
