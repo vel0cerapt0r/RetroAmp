@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawImage
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -67,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private var skins by mutableStateOf<List<SkinDefinition>>(emptyList())
     private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
     private var mainSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var collections by mutableStateOf<List<MusicCollection>>(emptyList())
 
     private val permissionLauncher =
@@ -132,6 +138,7 @@ class MainActivity : ComponentActivity() {
                         skins = skins,
                         selectedSkin = selectedSkin,
                         mainSkinArtwork = mainSkinArtwork,
+                        transportSkinArtwork = transportSkinArtwork,
                         collections = collections,
                         folderCount = sourceStore.folders().size,
                         fileCount = sourceStore.files().size,
@@ -212,6 +219,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshSkinArtwork() {
         mainSkinArtwork = skinStore.skinAsset(selectedSkin.id, "main.bmp")
+        transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
@@ -269,7 +277,7 @@ private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
 @Composable
 private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
-    skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?,
+    skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit,
@@ -294,7 +302,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork,
                             onPlayPause, onPrevious, onNext, onStop)
                         ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
@@ -308,7 +316,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, onPlayPause, onPrevious, onNext, onStop)
+                    playing, mainSkinArtwork, transportSkinArtwork, onPlayPause, onPrevious, onNext, onStop)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
@@ -405,16 +413,44 @@ private fun ClassicWindowFrame(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?,
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     if (skinBitmap != null) {
-        Box(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
+        BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
+            val scale = maxWidth / 275f
             Image(bitmap = skinBitmap, contentDescription = "Original Winamp main.bmp skin", modifier = Modifier.fillMaxSize())
-            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp, maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+            Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
+                maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                modifier = Modifier.offset(x = 8.dp, y = 5.dp))
+            if (transportBitmap != null) {
+                val spriteButtons = WinampTransportSprites.buttons
+                val visibleButtons = listOf(
+                    spriteButtons[0] to onPrevious,
+                    (if (playing) spriteButtons[2] else spriteButtons[1]) to onPlayPause,
+                    spriteButtons[3] to onStop,
+                    spriteButtons[4] to onNext
+                )
+                visibleButtons.forEach { (sprite, action) ->
+                    val source = sprite.normalSource
+                    Canvas(
+                        Modifier.offset(x = scale * sprite.target.x, y = scale * sprite.target.y)
+                            .size(width = scale * sprite.target.width, height = scale * sprite.target.height)
+                            .clickable(onClick = action)
+                    ) {
+                        drawImage(
+                            image = transportBitmap,
+                            srcOffset = IntOffset(source.x, source.y),
+                            srcSize = IntSize(source.width, source.height),
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                        )
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxSize().padding(bottom = 5.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Bottom) {
                     ClassicTransportButton("◀◀", palette, onPrevious)
                     ClassicTransportButton(if (playing) "Ⅱ" else "▶", palette, onPlayPause, true)
                     ClassicTransportButton("■", palette, onStop)
