@@ -491,6 +491,7 @@ private fun ClassicPlayerWindow(
     val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val volumeBitmap = remember(volumeSkinArtwork) { volumeSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val balanceBitmap = remember(balanceSkinArtwork) { balanceSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val numbersBitmap = remember(numbersSkinArtwork) { numbersSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val shuffleRepeatBitmap = remember(shuffleRepeatSkinArtwork) { shuffleRepeatSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val equalizerToggleBitmap = remember(equalizerToggleSkinArtwork) { equalizerToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
@@ -567,6 +568,35 @@ private fun ClassicPlayerWindow(
                         srcSize = IntSize(volume.thumbSource.width, volume.thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / volume.target.width).toInt(), 0),
                         dstSize = IntSize((volume.thumbSource.width.toFloat() * size.width / volume.target.width).toInt(), size.height.toInt()))
+                }
+            }
+            if (balanceBitmap != null) {
+                val balance = WinampMainSprites.balance
+                Canvas(
+                    Modifier.offset(x = scale * balance.target.x.toFloat(), y = scale * balance.target.y.toFloat())
+                        .size(width = scale * balance.target.width.toFloat(), height = scale * balance.target.height.toFloat())
+                        .pointerInput(Unit) {
+                            detectTapGestures { point ->
+                                onBalanceChange(((point.x / size.width) * 2f - 1f).coerceIn(-1f, 1f))
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures(onDragStart = { point ->
+                                onBalanceChange(((point.x / size.width) * 2f - 1f).coerceIn(-1f, 1f))
+                            }) { change, _ ->
+                                onBalanceChange(((change.position.x / size.width) * 2f - 1f).coerceIn(-1f, 1f))
+                            }
+                        }
+                ) {
+                    val frame = balance.frameSource(balanceLevel)
+                    drawImage(balanceBitmap, srcOffset = IntOffset(frame.x, frame.y),
+                        srcSize = IntSize(frame.width, frame.height),
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    val thumb = balance.thumbLeft(balanceLevel)
+                    drawImage(balanceBitmap, srcOffset = IntOffset(balance.thumbSource.x, balance.thumbSource.y),
+                        srcSize = IntSize(balance.thumbSource.width, balance.thumbSource.height),
+                        dstOffset = IntOffset((thumb.toFloat() * size.width / balance.target.width).toInt(), 0),
+                        dstSize = IntSize((balance.thumbSource.width.toFloat() * size.width / balance.target.width).toInt(), size.height.toInt()))
                 }
             }
             if (shuffleRepeatBitmap != null) {
