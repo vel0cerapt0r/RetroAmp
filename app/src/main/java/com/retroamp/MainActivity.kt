@@ -718,34 +718,39 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 
 @Composable
 private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
+    var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
+    var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
+    val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
     ClassicWindowFrame("EQUALIZER  •  10 BANDS", palette, modifier) {
-        Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("ON", color = Color(palette.accent), fontSize = 9.sp)
-                Text("AUTO", color = Color(palette.muted), fontSize = 9.sp)
-                Text("PRESETS ▾", color = Color(palette.accent), fontSize = 9.sp)
+        Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(if (enabled) "ON" else "OFF", color = if (enabled) Color(palette.accent) else Color(palette.muted), fontSize = 10.sp, modifier = Modifier.clickable { enabled = !enabled; EqualizerSettings.enabled = enabled }.padding(4.dp))
+                Text("10-BAND DSP", color = Color(palette.muted), fontSize = 8.sp)
+                Text("RESET", color = Color(palette.accent), fontSize = 10.sp, modifier = Modifier.clickable { EqualizerSettings.reset(); gains = EqualizerSettings.gains().toList() }.padding(4.dp))
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.Bottom) {
-                listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
-                    .forEachIndexed { index, band ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.weight(1f).width(13.dp).background(Color(palette.display))
-                                .border(1.dp, Color(palette.muted)), contentAlignment = Alignment.BottomCenter) {
-                                Box(Modifier.fillMaxWidth().fillMaxHeight(
-                                    listOf(.35f,.48f,.62f,.72f,.55f,.68f,.44f,.58f,.39f,.5f)[index]
-                                ).background(Color(palette.accent)))
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                labels.forEachIndexed { index, label ->
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                        Text("%+.0f".format(gains[index]), color = Color(palette.displayText), fontSize = 8.sp)
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 3.dp, vertical = 3.dp).background(Color(palette.display)).border(1.dp, Color(palette.muted)).pointerInput(index, gains) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                val next = (gains[index] - drag.y / size.height * 24f).coerceIn(-12f, 12f)
+                                EqualizerSettings.setBandGain(index, next)
+                                gains = gains.toMutableList().also { it[index] = next }
                             }
-                            Text(band, color = Color(palette.muted), fontSize = 7.sp)
+                        }, contentAlignment = Alignment.BottomCenter) {
+                            val fraction = ((gains[index] + 12f) / 24f).coerceIn(0f, 1f)
+                            Box(Modifier.fillMaxWidth(.72f).fillMaxHeight(fraction).background(Color(palette.accent)))
                         }
+                        Text(label, color = Color(palette.muted), fontSize = 7.sp, maxLines = 1)
                     }
+                }
             }
-            Text("Equalizer display • DSP controls are a separate implementation stage",
-                color = Color(palette.muted), fontSize = 8.sp)
+            Text("−12 dB                         0 dB                         +12 dB", color = Color(palette.muted), fontSize = 8.sp)
         }
     }
 }
-
 @Composable
 private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,

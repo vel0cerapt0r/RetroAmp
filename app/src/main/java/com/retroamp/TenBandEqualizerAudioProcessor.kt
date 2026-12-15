@@ -16,6 +16,7 @@ object EqualizerSettings {
     val frequenciesHz = floatArrayOf(60f, 170f, 310f, 600f, 1_000f, 3_000f, 6_000f, 12_000f, 14_000f, 16_000f)
 
     @Volatile private var currentGains = FloatArray(10)
+    @Volatile var enabled: Boolean = true
 
     fun gains(): FloatArray = currentGains.copyOf()
 
@@ -104,6 +105,11 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         val bytes = inputBuffer.remaining()
         val completeBytes = bytes - bytes % frameBytes
         val output = replaceOutputBuffer(bytes).order(ByteOrder.nativeOrder())
+        if (!EqualizerSettings.enabled) {
+            output.put(inputBuffer)
+            output.flip()
+            return
+        }
         val gains = EqualizerSettings.gains()
         if (!gains.contentEquals(appliedGains)) {
             coefficients = EqualizerSettings.frequenciesHz.mapIndexed { index, hz ->
