@@ -500,6 +500,8 @@ private fun ClassicPlayerWindow(
     val equalizerToggleBitmap = remember(equalizerToggleSkinArtwork) { equalizerToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val playlistToggleBitmap = remember(playlistToggleSkinArtwork) { playlistToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val spectrumLevels = PlaybackSpectrum.levels()
+    var waveformMode by remember { mutableStateOf(false) }
+    val waveformPoints = PlaybackSpectrum.waveform()
     if (skinBitmap != null) {
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
@@ -510,18 +512,36 @@ private fun ClassicPlayerWindow(
             Canvas(
                 Modifier.offset(x = scale * 24f, y = scale * 35f)
                     .size(width = scale * 78f, height = scale * 15f)
+                    .clickable { waveformMode = !waveformMode }
             ) {
                 drawRect(Color(0xFF06130A))
-                val gap = size.width * 0.012f
-                val barWidth = (size.width - gap * (spectrumLevels.size - 1)) / spectrumLevels.size
-                spectrumLevels.forEachIndexed { index, level ->
-                    val barHeight = (size.height * level.coerceIn(0f, 1f)).coerceAtLeast(1f)
-                    val x = index * (barWidth + gap)
-                    drawRect(
-                        color = Color(0xFF24E65A),
-                        topLeft = androidx.compose.ui.geometry.Offset(x, size.height - barHeight),
-                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
-                    )
+                if (waveformMode) {
+                    val centerY = size.height / 2f
+                    drawLine(Color(0xFF176B31),
+                        androidx.compose.ui.geometry.Offset(0f, centerY),
+                        androidx.compose.ui.geometry.Offset(size.width, centerY), 1f)
+                    val points = waveformPoints
+                    for (index in 0 until points.lastIndex) {
+                        val x1 = size.width * index / (points.size - 1)
+                        val x2 = size.width * (index + 1) / (points.size - 1)
+                        val y1 = centerY - points[index].coerceIn(-1f, 1f) * size.height * 0.46f
+                        val y2 = centerY - points[index + 1].coerceIn(-1f, 1f) * size.height * 0.46f
+                        drawLine(Color(0xFF24E65A),
+                            androidx.compose.ui.geometry.Offset(x1, y1),
+                            androidx.compose.ui.geometry.Offset(x2, y2), 1.4f)
+                    }
+                } else {
+                    val gap = size.width * 0.012f
+                    val barWidth = (size.width - gap * (spectrumLevels.size - 1)) / spectrumLevels.size
+                    spectrumLevels.forEachIndexed { index, level ->
+                        val barHeight = (size.height * level.coerceIn(0f, 1f)).coerceAtLeast(1f)
+                        val x = index * (barWidth + gap)
+                        drawRect(
+                            color = Color(0xFF24E65A),
+                            topLeft = androidx.compose.ui.geometry.Offset(x, size.height - barHeight),
+                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                        )
+                    }
                 }
             }
             if (numbersBitmap != null) {

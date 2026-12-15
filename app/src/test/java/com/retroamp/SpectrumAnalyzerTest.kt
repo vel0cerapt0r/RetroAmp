@@ -32,6 +32,29 @@ class SpectrumAnalyzerTest {
         assertTrue("Expected a visible response at the matching band", levels[7] > 0.02f)
     }
 
+    @Test fun waveformReturnsChronologicalNormalizedSamples() {
+        val analyzer = SpectrumAnalyzer()
+        analyzer.configure(44_100)
+        val pcm = ByteBuffer.allocate(1024 * 2 * 2).order(ByteOrder.nativeOrder())
+        repeat(1024) { i ->
+            val sample = (sin(2.0 * PI * 440.0 * i / 44_100.0) * 16_000).toInt().toShort()
+            pcm.putShort(sample).putShort(sample)
+        }
+        pcm.flip()
+        analyzer.consume(pcm, 2)
+
+        val waveform = analyzer.waveform(128)
+        assertEquals(128, waveform.size)
+        assertTrue("Waveform should preserve positive peaks", waveform.maxOrNull()!! > 0.35f)
+        assertTrue("Waveform should preserve negative peaks", waveform.minOrNull()!! < -0.35f)
+        assertTrue(waveform.all { it in -1f..1f })
+    }
+
+    @Test fun waveformIsSilentBeforeAudioArrives() {
+        val analyzer = SpectrumAnalyzer()
+        assertTrue(analyzer.waveform().all { it == 0f })
+    }
+
     @Test fun analyzesAgainAfterEachHop() {
         val analyzer = SpectrumAnalyzer(frameSize = 1024, hopSize = 512)
         analyzer.configure(44_100)

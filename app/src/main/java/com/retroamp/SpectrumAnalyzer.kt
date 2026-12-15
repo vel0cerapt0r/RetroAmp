@@ -80,6 +80,14 @@ internal class SpectrumAnalyzer(
     }
 
     fun levels(): FloatArray = published.copyOf()
+
+    fun waveform(pointCount: Int = 128): FloatArray {
+        val count = pointCount.coerceAtLeast(2)
+        return FloatArray(count) { index ->
+            val sampleIndex = (index.toLong() * frameSize / count).toInt()
+            ring[(writeIndex + sampleIndex) % frameSize]
+        }
+    }
 }
 
 object PlaybackSpectrum {
@@ -89,6 +97,7 @@ object PlaybackSpectrum {
     fun consume(pcm: ByteBuffer, channels: Int) = analyzer.consume(pcm, channels)
     fun reset() = analyzer.reset()
     fun levels(): FloatArray = analyzer.levels()
+    fun waveform(pointCount: Int = 128): FloatArray = analyzer.waveform(pointCount)
 }
 
 private fun Float.pow(power: Float): Float = exp(ln(this) * power)
