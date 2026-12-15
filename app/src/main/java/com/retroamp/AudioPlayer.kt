@@ -92,6 +92,18 @@ class AudioPlayer(
     fun volume(): Float = controller?.volume?.coerceIn(0f, 1f) ?: 1f
     fun setVolume(value: Float) = withController { it.volume = value.coerceIn(0f, 1f) }
 
+    fun shuffleEnabled(): Boolean = controller?.shuffleModeEnabled == true
+    fun setShuffleEnabled(enabled: Boolean) = withController { it.shuffleModeEnabled = enabled }
+    fun toggleShuffle() = withController { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+
+    fun repeatEnabled(): Boolean = controller?.repeatMode == Player.REPEAT_MODE_ALL
+    fun setRepeatEnabled(enabled: Boolean) = withController {
+        it.repeatMode = if (enabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+    }
+    fun toggleRepeat() = withController {
+        it.repeatMode = if (it.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
+    }
+
     fun release() {
         pendingAction = null
         val active = controller
