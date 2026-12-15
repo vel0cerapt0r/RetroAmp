@@ -84,6 +84,9 @@ class SkinStore(context: Context) {
     }
 
     fun skinAsset(skinId: String, assetName: String): ByteArray? {
+        SkinAssetPaths.builtInPath(skinId, assetName)?.let { path ->
+            return runCatching { appContext.assets.open(path).use { it.readBytes() } }.getOrNull()
+        }
         if (!skinId.startsWith("wsz-")) return null
         val archiveFile = File(importedDirectory, skinId.removePrefix("wsz-") + ".wsz")
         if (!archiveFile.isFile) return null
