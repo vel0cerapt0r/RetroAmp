@@ -10,10 +10,11 @@ class PlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
     private val balanceProcessor = StereoBalanceAudioProcessor()
+    private val equalizerProcessor = TenBandEqualizerAudioProcessor()
 
     override fun onCreate() {
         super.onCreate()
-        val renderersFactory = RetroAmpRenderersFactory(this, balanceProcessor)
+        val renderersFactory = RetroAmpRenderersFactory(this, balanceProcessor, equalizerProcessor)
         val playbackPlayer = ExoPlayer.Builder(this, renderersFactory).build()
         player = playbackPlayer
         mediaSession = MediaSession.Builder(this, playbackPlayer).build()
