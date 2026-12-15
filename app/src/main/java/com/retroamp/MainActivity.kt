@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var balanceSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var numbersSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var shuffleRepeatSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var equalizerToggleSkinArtwork by mutableStateOf<ByteArray?>(null)
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private var shuffleEnabled by mutableStateOf(false)
     private var repeatEnabled by mutableStateOf(false)
     private var playbackVolume by mutableStateOf(1f)
+    private var playbackBalance by mutableStateOf(0f)
     private var playbackPositionMs by mutableStateOf(0L)
     private var playbackDurationMs by mutableStateOf(0L)
     private val positionHandler = Handler(Looper.getMainLooper())
@@ -142,6 +144,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 playing = audioPlayer.isPlaying()
                 playbackVolume = audioPlayer.volume()
+                playbackBalance = audioPlayer.balance()
                 shuffleEnabled = audioPlayer.shuffleEnabled()
                 repeatEnabled = audioPlayer.repeatEnabled()
                 selectedTrack = tracks.getOrNull(audioPlayer.currentIndex()) ?: selectedTrack
@@ -170,6 +173,8 @@ class MainActivity : ComponentActivity() {
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
                         volumeSkinArtwork = volumeSkinArtwork,
+                        balanceSkinArtwork = balanceSkinArtwork,
+                        balanceLevel = playbackBalance,
                         numbersSkinArtwork = numbersSkinArtwork,
                         shuffleRepeatSkinArtwork = shuffleRepeatSkinArtwork,
                         equalizerToggleSkinArtwork = equalizerToggleSkinArtwork,
@@ -189,6 +194,7 @@ class MainActivity : ComponentActivity() {
                         onStop = ::stopPlayback,
                         onSeekTo = { fraction -> audioPlayer.seekTo((playbackDurationMs * fraction.coerceIn(0f, 1f)).toLong()) },
                         onVolumeChange = { value -> playbackVolume = value.coerceIn(0f, 1f); audioPlayer.setVolume(playbackVolume) },
+                        onBalanceChange = { value -> playbackBalance = value.coerceIn(-1f, 1f); audioPlayer.setBalance(playbackBalance) },
                         onToggleShuffle = { audioPlayer.toggleShuffle(); shuffleEnabled = audioPlayer.shuffleEnabled() },
                         onToggleRepeat = { audioPlayer.toggleRepeat(); repeatEnabled = audioPlayer.repeatEnabled() },
                         onRescan = ::requestMusicPermission,
@@ -266,6 +272,7 @@ class MainActivity : ComponentActivity() {
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
+        balanceSkinArtwork = skinStore.skinAsset(selectedSkin.id, "balance.bmp")
         numbersSkinArtwork = skinStore.skinAsset(selectedSkin.id, "numbers.bmp")
         shuffleRepeatSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
         equalizerToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "eqmain.bmp")
@@ -330,12 +337,12 @@ private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
-    volumeSkinArtwork: ByteArray?, volumeLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
+    volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
     shuffleEnabled: Boolean, repeatEnabled: Boolean,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
-    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit, onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit,
     onRescan: () -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onSelectSkin: (String) -> Unit, onCreateSkin: (String, SkinPalette) -> Unit,
@@ -360,8 +367,8 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
-                            onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onToggleShuffle, onToggleRepeat,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                            onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
@@ -375,7 +382,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onToggleShuffle, onToggleRepeat,
+                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
@@ -474,10 +481,10 @@ private fun ClassicWindowFrame(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?, shuffleEnabled: Boolean, repeatEnabled: Boolean,
     equalizerVisible: Boolean, playlistVisible: Boolean,
-    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit,
+    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit, onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit, onToggleEqualizer: () -> Unit, onTogglePlaylist: () -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
