@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
     private var mainSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var playbackVolume by mutableStateOf(1f)
     private var playbackPositionMs by mutableStateOf(0L)
     private var playbackDurationMs by mutableStateOf(0L)
     private val positionHandler = Handler(Looper.getMainLooper())
@@ -158,6 +160,8 @@ class MainActivity : ComponentActivity() {
                         mainSkinArtwork = mainSkinArtwork,
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
+                        volumeSkinArtwork = volumeSkinArtwork,
+                        volumeLevel = playbackVolume,
                         positionProgress = if (playbackDurationMs > 0L) (playbackPositionMs.toFloat() / playbackDurationMs).coerceIn(0f, 1f) else 0f,
                         collections = collections,
                         folderCount = sourceStore.folders().size,
@@ -168,6 +172,7 @@ class MainActivity : ComponentActivity() {
                         onNext = ::nextTrack,
                         onStop = ::stopPlayback,
                         onSeekTo = { fraction -> audioPlayer.seekTo((playbackDurationMs * fraction.coerceIn(0f, 1f)).toLong()) },
+                        onVolumeChange = { value -> playbackVolume = value.coerceIn(0f, 1f); audioPlayer.setVolume(playbackVolume) },
                         onRescan = ::requestMusicPermission,
                         onAddFolder = { folderPickerLauncher.launch(null) },
                         onAddFiles = { filesPickerLauncher.launch(arrayOf("audio/*")) },
@@ -242,6 +247,7 @@ class MainActivity : ComponentActivity() {
         mainSkinArtwork = skinStore.skinAsset(selectedSkin.id, "main.bmp")
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
+        volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
@@ -302,9 +308,10 @@ private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
+    volumeSkinArtwork: ByteArray?, volumeLevel: Float,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
-    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit,
     onRescan: () -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onSelectSkin: (String) -> Unit, onCreateSkin: (String, SkinPalette) -> Unit,
     onImportSkin: () -> Unit, onCreateCollection: (String, Boolean) -> Unit,
@@ -326,7 +333,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel,
                             onPlayPause, onPrevious, onNext, onStop, onSeekTo)
                         ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
@@ -340,7 +347,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, onPlayPause, onPrevious, onNext, onStop, onSeekTo)
+                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
@@ -437,12 +444,13 @@ private fun ClassicWindowFrame(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float,
-    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float,
+    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val volumeBitmap = remember(volumeSkinArtwork) { volumeSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     if (skinBitmap != null) {
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
@@ -472,6 +480,30 @@ private fun ClassicPlayerWindow(
                         srcSize = IntSize(seek.thumbSource.width, seek.thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / seek.target.width).toInt(), 0),
                         dstSize = IntSize((seek.thumbSource.width.toFloat() * size.width / seek.target.width).toInt(), size.height.toInt()))
+                }
+            }
+            if (volumeBitmap != null) {
+                val volume = WinampMainSprites.volume
+                Canvas(
+                    Modifier.offset(x = scale * volume.target.x.toFloat(), y = scale * volume.target.y.toFloat())
+                        .size(width = scale * volume.target.width.toFloat(), height = scale * volume.target.height.toFloat())
+                        .pointerInput(Unit) {
+                            detectTapGestures { point -> onVolumeChange((point.x / size.width).coerceIn(0f, 1f)) }
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures(onDragStart = { point -> onVolumeChange((point.x / size.width).coerceIn(0f, 1f)) }) { change, _ ->
+                                onVolumeChange((change.position.x / size.width).coerceIn(0f, 1f))
+                            }
+                        }
+                ) {
+                    val frame = volume.frameSource(volumeLevel)
+                    drawImage(volumeBitmap, srcOffset = IntOffset(frame.x, frame.y), srcSize = IntSize(frame.width, frame.height),
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    val thumb = volume.thumbLeft(volumeLevel)
+                    drawImage(volumeBitmap, srcOffset = IntOffset(volume.thumbSource.x, volume.thumbSource.y),
+                        srcSize = IntSize(volume.thumbSource.width, volume.thumbSource.height),
+                        dstOffset = IntOffset((thumb.toFloat() * size.width / volume.target.width).toInt(), 0),
+                        dstSize = IntSize((volume.thumbSource.width.toFloat() * size.width / volume.target.width).toInt(), size.height.toInt()))
                 }
             }
             if (transportBitmap != null) {
