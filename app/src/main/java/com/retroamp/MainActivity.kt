@@ -273,6 +273,7 @@ class MainActivity : ComponentActivity() {
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
         balanceSkinArtwork = skinStore.skinAsset(selectedSkin.id, "balance.bmp")
+            ?: skinStore.skinAsset(selectedSkin.id, "volume.bmp")
         numbersSkinArtwork = skinStore.skinAsset(selectedSkin.id, "numbers.bmp")
         shuffleRepeatSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
         equalizerToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "eqmain.bmp")
