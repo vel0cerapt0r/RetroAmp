@@ -499,6 +499,7 @@ private fun ClassicPlayerWindow(
     val shuffleRepeatBitmap = remember(shuffleRepeatSkinArtwork) { shuffleRepeatSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val equalizerToggleBitmap = remember(equalizerToggleSkinArtwork) { equalizerToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val playlistToggleBitmap = remember(playlistToggleSkinArtwork) { playlistToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val spectrumLevels = PlaybackSpectrum.levels()
     if (skinBitmap != null) {
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
@@ -506,6 +507,23 @@ private fun ClassicPlayerWindow(
             Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
                 maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 modifier = Modifier.offset(x = 8.dp, y = 5.dp))
+            Canvas(
+                Modifier.offset(x = scale * 24f, y = scale * 35f)
+                    .size(width = scale * 78f, height = scale * 15f)
+            ) {
+                drawRect(Color(0xFF06130A))
+                val gap = size.width * 0.012f
+                val barWidth = (size.width - gap * (spectrumLevels.size - 1)) / spectrumLevels.size
+                spectrumLevels.forEachIndexed { index, level ->
+                    val barHeight = (size.height * level.coerceIn(0f, 1f)).coerceAtLeast(1f)
+                    val x = index * (barWidth + gap)
+                    drawRect(
+                        color = Color(0xFF24E65A),
+                        topLeft = androidx.compose.ui.geometry.Offset(x, size.height - barHeight),
+                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                    )
+                }
+            }
             if (numbersBitmap != null) {
                 val time = WinampMainSprites.time
                 val totalSeconds = playbackTimeSeconds.coerceAtLeast(0L)
