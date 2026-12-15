@@ -59,4 +59,9 @@ object WinampMainSprites {
         pressedThumbSource = SpriteRect(0, 422, 14, 11),
         target = SpriteRect(107, 57, 68, 13)
     )
+    val balance = WinampBalanceSprites(
+        thumbSource = SpriteRect(15, 422, 14, 11),
+        pressedThumbSource = SpriteRect(0, 422, 14, 11),
+        target = SpriteRect(177, 57, 38, 13)
+    )
 }
