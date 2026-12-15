@@ -343,6 +343,8 @@ private fun RetroAmpScreen(
     onSelectCollection: (MusicCollection) -> Unit
 ) {
     var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
+    var showEqualizerWindow by remember { mutableStateOf(true) }
+    var showPlaylistWindow by remember { mutableStateOf(true) }
     var showSkins by remember { mutableStateOf(false) }
     var showCreateSkin by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
@@ -358,11 +360,12 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled,
-                            onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onToggleShuffle, onToggleRepeat)
-                        ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                            onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onToggleShuffle, onToggleRepeat,
+                            { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
+                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
-                    ClassicPlaylistWindow(
+                    if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
                         onTrackSelected, onAddFolder, onAddFiles, onRescan
                     ) {
@@ -372,7 +375,8 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onToggleShuffle, onToggleRepeat)
+                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onToggleShuffle, onToggleRepeat,
+                    { activeWindow = RetroAmpWindow.EQUALIZER }, { activeWindow = RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
@@ -471,8 +475,9 @@ private fun ClassicWindowFrame(
 private fun ClassicPlayerWindow(
     modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?, shuffleEnabled: Boolean, repeatEnabled: Boolean,
+    equalizerVisible: Boolean, playlistVisible: Boolean,
     onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit,
-    onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit
+    onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit, onToggleEqualizer: () -> Unit, onTogglePlaylist: () -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
@@ -577,11 +582,11 @@ private fun ClassicPlayerWindow(
             }
             if (equalizerToggleBitmap != null) {
                 val sprite = WinampToggleSprites.equalizer
-                val source = sprite.source(false)
+                val source = sprite.source(equalizerVisible)
                 Canvas(
                     Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                         .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
-                        .clickable { /* Window visibility is wired in the next layout pass. */ }
+                        .clickable(onClick = onToggleEqualizer)
                 ) {
                     drawImage(equalizerToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
@@ -590,11 +595,11 @@ private fun ClassicPlayerWindow(
             }
             if (playlistToggleBitmap != null) {
                 val sprite = WinampToggleSprites.playlist
-                val source = sprite.source(false)
+                val source = sprite.source(playlistVisible)
                 Canvas(
                     Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                         .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
-                        .clickable { /* Window visibility is wired in the next layout pass. */ }
+                        .clickable(onClick = onTogglePlaylist)
                 ) {
                     drawImage(playlistToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
