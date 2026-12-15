@@ -284,6 +284,7 @@ class MainActivity : ComponentActivity() {
     private fun createSkin(name: String, palette: SkinPalette) {
         try {
             selectedSkin = skinStore.createCustom(name, palette)
+            refreshSkinArtwork()
             skins = skinStore.allSkins()
             toast("Theme saved")
         } catch (error: Exception) {
