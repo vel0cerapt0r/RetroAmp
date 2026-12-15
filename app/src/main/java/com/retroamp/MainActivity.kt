@@ -725,35 +725,76 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
     ClassicWindowFrame("EQUALIZER  •  10 BANDS", palette, modifier) {
-        Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (enabled) "ON" else "OFF", color = if (enabled) Color(palette.accent) else Color(palette.muted), fontSize = 10.sp, modifier = Modifier.clickable { enabled = !enabled; EqualizerSettings.enabled = enabled }.padding(4.dp))
-                Text("10-BAND DSP", color = Color(palette.muted), fontSize = 8.sp)
-                Text("RESET", color = Color(palette.accent), fontSize = 10.sp, modifier = Modifier.clickable { EqualizerSettings.reset(); gains = EqualizerSettings.gains().toList() }.padding(4.dp))
+        Column(Modifier.fillMaxSize().background(Color(0xFF20252C)).padding(7.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (enabled) "ON" else "OFF",
+                    color = if (enabled) Color(palette.accent) else Color(palette.muted),
+                    fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        enabled = !enabled
+                        EqualizerSettings.enabled = enabled
+                    }.background(Color(0xFF111820)).border(1.dp, Color(palette.muted))
+                        .padding(horizontal = 10.dp, vertical = 4.dp))
+                Text("PREAMP   0 dB", color = Color(palette.muted), fontSize = 8.sp)
+                Text("RESET", color = Color(palette.accent), fontSize = 10.sp,
+                    modifier = Modifier.clickable {
+                        EqualizerSettings.reset()
+                        gains = EqualizerSettings.gains().toList()
+                    }.padding(4.dp))
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("+12 dB", color = Color(palette.muted), fontSize = 7.sp)
+                Text("0 dB", color = Color(palette.muted), fontSize = 7.sp)
+                Text("−12 dB", color = Color(palette.muted), fontSize = 7.sp)
+            }
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom) {
                 labels.forEachIndexed { index, label ->
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Text("%+.0f".format(gains[index]), color = Color(palette.displayText), fontSize = 8.sp)
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 3.dp, vertical = 3.dp).background(Color(palette.display)).border(1.dp, Color(palette.muted)).pointerInput(index, gains) {
-                            detectDragGestures { change, drag ->
-                                change.consume()
-                                val next = (gains[index] - drag.y / size.height * 24f).coerceIn(-12f, 12f)
-                                EqualizerSettings.setBandGain(index, next)
-                                gains = gains.toMutableList().also { it[index] = next }
+                    Column(Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom) {
+                        Text("%+.0f".format(gains[index]), color = Color(palette.displayText), fontSize = 7.sp)
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
+                            .padding(horizontal = 3.dp, vertical = 3.dp)
+                            .background(Color(0xFF0A1118)).border(1.dp, Color(0xFF596674))
+                            .pointerInput(index, gains) {
+                                detectDragGestures { change, drag ->
+                                    change.consume()
+                                    val next = EqualizerUiMath.gainAfterDrag(
+                                        gains[index], drag.y, size.height.toFloat()
+                                    )
+                                    EqualizerSettings.setBandGain(index, next)
+                                    gains = gains.toMutableList().also { it[index] = next }
+                                }
+                            }, contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val centerX = size.width / 2f
+                                val centerY = size.height / 2f
+                                val knobY = (1f - EqualizerUiMath.levelFraction(gains[index])) * size.height
+                                drawLine(Color(0xFF536171), androidx.compose.ui.geometry.Offset(centerX, 2f),
+                                    androidx.compose.ui.geometry.Offset(centerX, size.height - 2f), 3f)
+                                drawLine(Color(0xFF8A98A7), androidx.compose.ui.geometry.Offset(1f, centerY),
+                                    androidx.compose.ui.geometry.Offset(size.width - 1f, centerY), 1f)
+                                drawLine(Color(palette.accent), androidx.compose.ui.geometry.Offset(centerX, centerY),
+                                    androidx.compose.ui.geometry.Offset(centerX, knobY), 3f)
+                                drawRect(Color(0xFFB8C2CC),
+                                    topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
+                                    size = androidx.compose.ui.geometry.Size(size.width * .76f, 6f))
+                                drawLine(Color.White,
+                                    androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
+                                    androidx.compose.ui.geometry.Offset(size.width * .88f, knobY - 3f), 1f)
                             }
-                        }, contentAlignment = Alignment.BottomCenter) {
-                            val fraction = ((gains[index] + 12f) / 24f).coerceIn(0f, 1f)
-                            Box(Modifier.fillMaxWidth(.72f).fillMaxHeight(fraction).background(Color(palette.accent)))
                         }
                         Text(label, color = Color(palette.muted), fontSize = 7.sp, maxLines = 1)
                     }
                 }
             }
-            Text("−12 dB                         0 dB                         +12 dB", color = Color(palette.muted), fontSize = 8.sp)
         }
     }
 }
+
 @Composable
 private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
