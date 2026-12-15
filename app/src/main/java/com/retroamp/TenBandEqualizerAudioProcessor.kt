@@ -75,6 +75,14 @@ private class BiquadState {
     fun reset() { x1 = 0.0; x2 = 0.0; y1 = 0.0; y2 = 0.0 }
 }
 
+object PlaybackSpectrum {
+    private val analyzer = SpectrumAnalyzer()
+    fun levels(): FloatArray = analyzer.levels()
+    internal fun configure(sampleRate: Int) = analyzer.configure(sampleRate)
+    internal fun reset() = analyzer.reset()
+    internal fun consume(buffer: ByteBuffer, channels: Int) = analyzer.consumePcm16(buffer, channels)
+}
+
 @UnstableApi
 class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
     private var coefficients: List<BiquadCoefficients> = emptyList()
@@ -86,6 +94,7 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT || inputAudioFormat.channelCount < 2) {
             return AudioProcessor.AudioFormat.NOT_SET
         }
+        PlaybackSpectrum.configure(inputAudioFormat.sampleRate)
         rebuild(inputAudioFormat.sampleRate)
         return inputAudioFormat
     }
@@ -108,6 +117,7 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         if (!EqualizerSettings.enabled) {
             output.put(inputBuffer)
             output.flip()
+            PlaybackSpectrum.consume(output, channels)
             return
         }
         val gains = EqualizerSettings.gains()
@@ -134,11 +144,13 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         }
         while (inputBuffer.hasRemaining()) output.put(inputBuffer.get())
         output.flip()
+        PlaybackSpectrum.consume(output, channels)
     }
 
     override fun onFlush() {
         leftStates.forEach { it.reset() }
         rightStates.forEach { it.reset() }
+        PlaybackSpectrum.reset()
     }
 
     override fun onReset() {
@@ -146,5 +158,6 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
         leftStates = emptyList()
         rightStates = emptyList()
         appliedGains = FloatArray(10) { Float.NaN }
+        PlaybackSpectrum.reset()
     }
 }
