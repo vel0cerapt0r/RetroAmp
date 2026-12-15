@@ -19,6 +19,7 @@ internal class SpectrumAnalyzer(
     private var samplesWritten = 0
     private var samplesSinceAnalysis = 0
     @Volatile private var published = FloatArray(bandCount)
+    @Volatile private var publishedWaveform = FloatArray(frameSize)
     private var frequencies = FloatArray(bandCount) { index ->
         55f * (12_000f / 55f).pow(index.toFloat() / (bandCount - 1))
     }
@@ -38,6 +39,7 @@ internal class SpectrumAnalyzer(
         samplesWritten = 0
         samplesSinceAnalysis = 0
         published = FloatArray(bandCount)
+        publishedWaveform = FloatArray(frameSize)
     }
 
     fun consume(pcm: ByteBuffer, channels: Int) {
@@ -77,15 +79,17 @@ internal class SpectrumAnalyzer(
             result[band] = maxOf(target, published[band] * 0.72f)
         }
         published = result
+        publishedWaveform = FloatArray(frameSize) { index -> ring[(writeIndex + index) % frameSize] }
     }
 
     fun levels(): FloatArray = published.copyOf()
 
     fun waveform(pointCount: Int = 128): FloatArray {
         val count = pointCount.coerceAtLeast(2)
+        val snapshot = publishedWaveform
         return FloatArray(count) { index ->
-            val sampleIndex = (index.toLong() * frameSize / count).toInt()
-            ring[(writeIndex + sampleIndex) % frameSize]
+            val sampleIndex = (index.toLong() * snapshot.size / count).toInt()
+            snapshot[sampleIndex]
         }
     }
 }
