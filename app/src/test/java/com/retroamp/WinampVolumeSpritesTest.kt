@@ -8,7 +8,7 @@ class WinampVolumeSpritesTest {
     fun mapsVolumeFramesAndSliderToClassicMainWindow() {
         val volume = WinampMainSprites.volume
         assertEquals(SpriteRect(0, 0, 68, 13), volume.frameSource(0f))
-        assertEquals(SpriteRect(0, 195, 68, 13), volume.frameSource(0.5f))
+        assertEquals(SpriteRect(0, 210, 68, 13), volume.frameSource(0.5f))
         assertEquals(SpriteRect(0, 405, 68, 13), volume.frameSource(1f))
         assertEquals(SpriteRect(15, 422, 14, 11), volume.thumbSource)
         assertEquals(SpriteRect(107, 57, 68, 13), volume.target)
