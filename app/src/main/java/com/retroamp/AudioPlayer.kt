@@ -92,6 +92,11 @@ class AudioPlayer(
     fun volume(): Float = controller?.volume?.coerceIn(0f, 1f) ?: 1f
     fun setVolume(value: Float) = withController { it.volume = value.coerceIn(0f, 1f) }
 
+    fun balance(): Float = StereoBalanceSettings.value
+    fun setBalance(value: Float) {
+        StereoBalanceSettings.value = value.coerceIn(-1f, 1f)
+    }
+
     fun shuffleEnabled(): Boolean = controller?.shuffleModeEnabled == true
     fun setShuffleEnabled(enabled: Boolean) = withController { it.shuffleModeEnabled = enabled }
     fun toggleShuffle() = withController { it.shuffleModeEnabled = !it.shuffleModeEnabled }
