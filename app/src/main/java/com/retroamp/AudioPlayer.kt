@@ -84,6 +84,11 @@ class AudioPlayer(
 
     fun currentIndex(): Int = controller?.currentMediaItemIndex ?: 0
     fun isPlaying(): Boolean = controller?.isPlaying == true
+    fun currentPosition(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
+    fun duration(): Long = controller?.duration?.takeIf { it > 0L } ?: 0L
+    fun seekTo(positionMs: Long) = withController {
+        it.seekTo(positionMs.coerceAtLeast(0L).coerceAtMost(it.duration.takeIf { duration -> duration > 0L } ?: Long.MAX_VALUE))
+    }
 
     fun release() {
         pendingAction = null
