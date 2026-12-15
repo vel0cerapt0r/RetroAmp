@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
 
@@ -15,6 +16,7 @@ internal class SpectrumAnalyzer(
     private var sampleRate = 44_100
     private val ring = FloatArray(frameSize)
     private var writeIndex = 0
+    private var samplesWritten = 0
     private var samplesSinceAnalysis = 0
     @Volatile private var published = FloatArray(bandCount)
     private var frequencies = FloatArray(bandCount) { index ->
@@ -33,6 +35,7 @@ internal class SpectrumAnalyzer(
     fun reset() {
         ring.fill(0f)
         writeIndex = 0
+        samplesWritten = 0
         samplesSinceAnalysis = 0
         published = FloatArray(bandCount)
     }
@@ -45,15 +48,12 @@ internal class SpectrumAnalyzer(
             repeat(channels) { mono += shorts.get() / 32768f }
             ring[writeIndex] = mono / channels
             writeIndex = (writeIndex + 1) % frameSize
+            samplesWritten++
             samplesSinceAnalysis++
-            if (samplesSinceAnalysis >= hopSize && writeIndex == 0) {
+            if (samplesWritten >= frameSize && samplesSinceAnalysis >= hopSize) {
                 analyze()
                 samplesSinceAnalysis = 0
             }
-        }
-        if (samplesSinceAnalysis >= hopSize && shorts.position() == 0) {
-            analyze()
-            samplesSinceAnalysis = 0
         }
     }
 
@@ -91,4 +91,4 @@ object PlaybackSpectrum {
     fun levels(): FloatArray = analyzer.levels()
 }
 
-private fun Float.pow(power: Float): Float = kotlin.math.exp(kotlin.math.ln(this) * power)
+private fun Float.pow(power: Float): Float = exp(ln(this) * power)
