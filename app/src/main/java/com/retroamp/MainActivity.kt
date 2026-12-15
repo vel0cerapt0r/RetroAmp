@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +22,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,6 +78,18 @@ class MainActivity : ComponentActivity() {
     private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
     private var mainSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var playbackPositionMs by mutableStateOf(0L)
+    private var playbackDurationMs by mutableStateOf(0L)
+    private val positionHandler = Handler(Looper.getMainLooper())
+    private val positionTicker = object : Runnable {
+        override fun run() {
+            if (!::audioPlayer.isInitialized) return
+            playbackPositionMs = audioPlayer.currentPosition()
+            playbackDurationMs = audioPlayer.duration()
+            if (playing) positionHandler.postDelayed(this, 250L)
+        }
+    }
     private var collections by mutableStateOf<List<MusicCollection>>(emptyList())
 
     private val permissionLauncher =
@@ -118,6 +135,8 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 playing = audioPlayer.isPlaying()
                 selectedTrack = tracks.getOrNull(audioPlayer.currentIndex()) ?: selectedTrack
+                positionHandler.removeCallbacks(positionTicker)
+                positionTicker.run()
             }
         }
         skinStore = SkinStore(this)
@@ -139,6 +158,8 @@ class MainActivity : ComponentActivity() {
                         selectedSkin = selectedSkin,
                         mainSkinArtwork = mainSkinArtwork,
                         transportSkinArtwork = transportSkinArtwork,
+                        positionSkinArtwork = positionSkinArtwork,
+                        positionProgress = if (playbackDurationMs > 0L) (playbackPositionMs.toFloat() / playbackDurationMs).coerceIn(0f, 1f) else 0f,
                         collections = collections,
                         folderCount = sourceStore.folders().size,
                         fileCount = sourceStore.files().size,
@@ -147,6 +168,7 @@ class MainActivity : ComponentActivity() {
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
                         onStop = ::stopPlayback,
+                        onSeekTo = { fraction -> audioPlayer.seekTo((playbackDurationMs * fraction.coerceIn(0f, 1f)).toLong()) },
                         onRescan = ::requestMusicPermission,
                         onAddFolder = { folderPickerLauncher.launch(null) },
                         onAddFiles = { filesPickerLauncher.launch(arrayOf("audio/*")) },
@@ -220,6 +242,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshSkinArtwork() {
         mainSkinArtwork = skinStore.skinAsset(selectedSkin.id, "main.bmp")
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
+        positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
@@ -267,6 +290,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        positionHandler.removeCallbacks(positionTicker)
         audioPlayer.release()
         super.onDestroy()
     }
@@ -278,9 +302,10 @@ private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
 private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
+    positionSkinArtwork: ByteArray?, positionProgress: Float,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
-    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit,
     onRescan: () -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onSelectSkin: (String) -> Unit, onCreateSkin: (String, SkinPalette) -> Unit,
     onImportSkin: () -> Unit, onCreateCollection: (String, Boolean) -> Unit,
@@ -302,8 +327,8 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork,
-                            onPlayPause, onPrevious, onNext, onStop)
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress,
+                            onPlayPause, onPrevious, onNext, onStop, onSeekTo)
                         ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
                     ClassicPlaylistWindow(
@@ -316,7 +341,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, onPlayPause, onPrevious, onNext, onStop)
+                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, onPlayPause, onPrevious, onNext, onStop, onSeekTo)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
@@ -413,11 +438,12 @@ private fun ClassicWindowFrame(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
-    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float,
+    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     if (skinBitmap != null) {
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
@@ -425,6 +451,30 @@ private fun ClassicPlayerWindow(
             Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
                 maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 modifier = Modifier.offset(x = 8.dp, y = 5.dp))
+            if (positionBitmap != null) {
+                val seek = WinampMainSprites.position
+                Canvas(
+                    Modifier.offset(x = scale * seek.target.x.toFloat(), y = scale * seek.target.y.toFloat())
+                        .size(width = scale * seek.target.width.toFloat(), height = scale * seek.target.height.toFloat())
+                        .pointerInput(Unit) {
+                            detectTapGestures { point -> onSeekTo((point.x / size.width).coerceIn(0f, 1f)) }
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures(onDragStart = { point -> onSeekTo((point.x / size.width).coerceIn(0f, 1f)) }) { change, _ ->
+                                onSeekTo((change.position.x / size.width).coerceIn(0f, 1f))
+                            }
+                        }
+                ) {
+                    drawImage(positionBitmap, srcOffset = IntOffset(seek.trackSource.x, seek.trackSource.y),
+                        srcSize = IntSize(seek.trackSource.width, seek.trackSource.height),
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    val thumb = seek.thumbLeft(positionProgress)
+                    drawImage(positionBitmap, srcOffset = IntOffset(seek.thumbSource.x, seek.thumbSource.y),
+                        srcSize = IntSize(seek.thumbSource.width, seek.thumbSource.height),
+                        dstOffset = IntOffset((thumb.toFloat() * size.width / seek.target.width).toInt(), 0),
+                        dstSize = IntSize((seek.thumbSource.width.toFloat() * size.width / seek.target.width).toInt(), size.height.toInt()))
+                }
+            }
             if (transportBitmap != null) {
                 val spriteButtons = WinampTransportSprites.buttons
                 val visibleButtons = listOf(
