@@ -471,16 +471,41 @@ private fun ClassicWindowFrame(
     title: String, palette: SkinPalette, modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(modifier.background(Color(palette.panel)).border(1.dp, Color(palette.muted).copy(alpha = .9f))) {
-        Row(Modifier.fillMaxWidth().background(Color(palette.display))
-            .padding(horizontal = 7.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = Color(palette.displayText), fontSize = 10.sp,
+    Column(
+        modifier
+            .background(Color(0xFF171B20))
+            .border(1.dp, Color(0xFF080A0D))
+            .border(1.dp, Color(0xFF68717A).copy(alpha = .85f))
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(Color(0xFF252B32))
+                .border(width = 1.dp, color = Color(0xFF424B55))
+                .padding(start = 5.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "◆",
+                color = Color(palette.accent),
+                fontSize = 7.sp,
+                modifier = Modifier.padding(end = 4.dp)
+            )
+            Text(
+                title.uppercase(),
+                color = Color(0xFFD4D9DE),
+                fontSize = 8.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-            Text("▁  □  ×", color = Color(palette.displayText), fontSize = 10.sp)
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                maxLines = 1
+            )
         }
-        content()
+        Box(
+            Modifier.fillMaxWidth()
+                .background(Color(0xFF11161C))
+                .border(width = 1.dp, color = Color(0xFF050709))
+        ) {
+            content()
+        }
     }
 }
 
