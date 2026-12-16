@@ -761,6 +761,7 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
+    var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
     ClassicWindowFrame("EQUALIZER  •  10 BANDS", palette, modifier) {
         Column(Modifier.fillMaxSize().background(Color(0xFF20252C)).padding(7.dp),
@@ -775,7 +776,19 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                         EqualizerSettings.enabled = enabled
                     }.background(Color(0xFF111820)).border(1.dp, Color(palette.muted))
                         .padding(horizontal = 10.dp, vertical = 4.dp))
-                Text("PREAMP   0 dB", color = Color(palette.muted), fontSize = 8.sp)
+                Row(Modifier
+                    .clickable { EqualizerSettings.preampDb = 0f; preampDb = 0f }
+                    .pointerInput(preampDb) {
+                        detectDragGestures { change, drag ->
+                            change.consume()
+                            preampDb = (preampDb + drag.x * 0.06f).coerceIn(-12f, 12f)
+                            EqualizerSettings.preampDb = preampDb
+                        }
+                    }.padding(horizontal = 4.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("PREAMP", color = Color(palette.muted), fontSize = 8.sp)
+                    Text("  %+.1f dB".format(preampDb), color = Color(palette.displayText), fontSize = 8.sp)
+                }
                 Text("RESET", color = Color(palette.accent), fontSize = 10.sp,
                     modifier = Modifier.clickable {
                         EqualizerSettings.reset()

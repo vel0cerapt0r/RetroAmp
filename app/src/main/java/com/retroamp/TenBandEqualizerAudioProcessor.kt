@@ -17,6 +17,8 @@ object EqualizerSettings {
 
     @Volatile private var currentGains = FloatArray(10)
     @Volatile var enabled: Boolean = true
+    @Volatile var preampDb: Float = 0f
+        set(value) { field = value.coerceIn(-12f, 12f) }
 
     fun gains(): FloatArray = currentGains.copyOf()
 
@@ -32,7 +34,7 @@ object EqualizerSettings {
         currentGains = FloatArray(gains.size) { gains[it].coerceIn(-12f, 12f) }
     }
 
-    fun reset() { currentGains = FloatArray(10) }
+    fun reset() { currentGains = FloatArray(10); preampDb = 0f }
 }
 
 private data class BiquadCoefficients(
@@ -113,6 +115,7 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
             return
         }
         val gains = EqualizerSettings.gains()
+        val preamp = 10.0.pow(EqualizerSettings.preampDb / 20.0)
         if (!gains.contentEquals(appliedGains)) {
             coefficients = EqualizerSettings.frequenciesHz.mapIndexed { index, hz ->
                 BiquadCoefficients.peaking(inputAudioFormat.sampleRate, hz, gains[index])
@@ -130,6 +133,8 @@ class TenBandEqualizerAudioProcessor : BaseAudioProcessor() {
                 left = leftStates[band].process(left, coefficients[band])
                 right = rightStates[band].process(right, coefficients[band])
             }
+            left *= preamp
+            right *= preamp
             output.putShort(left.roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
             output.putShort(right.roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
             for (channel in 2 until channels) output.putShort(inputBuffer.short)

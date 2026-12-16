@@ -54,6 +54,36 @@ class TenBandEqualizerAudioProcessorTest {
         processor.reset()
     }
 
+
+    @Test
+    fun preampBoostChangesOutputLevelAndClamps() {
+        val sampleRate = 44_100
+        val processor = TenBandEqualizerAudioProcessor()
+        EqualizerSettings.reset()
+        processor.configure(AudioProcessor.AudioFormat(sampleRate, 2, C.ENCODING_PCM_16BIT))
+        processor.flush()
+
+        fun render(): Double {
+            val input = ByteBuffer.allocateDirect(8192).order(ByteOrder.nativeOrder())
+            repeat(2048) { index ->
+                val sample = (4_000.0 * sin(2.0 * PI * 1_000.0 * index / sampleRate)).toInt().toShort()
+                input.putShort(sample).putShort(sample)
+            }
+            input.flip()
+            processor.queueInput(input)
+            return rms(processor.output.duplicate().order(ByteOrder.nativeOrder()))
+        }
+
+        val baseline = render()
+        EqualizerSettings.preampDb = 6f
+        val boosted = render()
+        assertTrue("Preamp should boost output: baseline=$baseline boosted=$boosted", boosted > baseline * 1.8)
+        EqualizerSettings.preampDb = 40f
+        assertEquals(12f, EqualizerSettings.preampDb)
+        EqualizerSettings.reset()
+        processor.reset()
+    }
+
     private fun rms(buffer: ByteBuffer): Double {
         var sum = 0.0
         var count = 0
