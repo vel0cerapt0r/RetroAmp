@@ -891,53 +891,73 @@ private fun ClassicPlaylistWindow(
         if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
     }
     ClassicWindowFrame("PLAYLIST EDITOR  •  " + tracks.size + " TRACKS", palette, modifier) {
-        Column(Modifier.fillMaxSize().padding(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ClassicTool("ADD DIR", palette, onAddFolder)
-                ClassicTool("ADD FILE", palette, onAddFiles)
-                ClassicTool("RESCAN", palette, onRescan)
-                ClassicTool("SAVE", palette, onNewPlaylist)
-            }
-            Row(Modifier.fillMaxWidth().background(Color(palette.display)).padding(5.dp)) {
-                Text("#    TITLE", color = Color(palette.displayText), fontSize = 9.sp,
-                    modifier = Modifier.weight(1f))
-                Text("ARTIST", color = Color(palette.displayText), fontSize = 9.sp)
+        Column(Modifier.fillMaxSize().padding(4.dp)) {
+            Row(
+                Modifier.fillMaxWidth().background(Color(0xFF20262D)).padding(horizontal = 5.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("PLAYLIST", color = Color(0xFFD4D9DE), fontSize = 8.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text(tracks.size.toString() + " TRACKS", color = Color(palette.accent), fontSize = 8.sp)
             }
             if (tracks.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF10151A)),
+                    contentAlignment = Alignment.Center) {
                     Text("ADD MUSIC FILES OR FOLDERS", color = Color(palette.muted), fontSize = 10.sp)
                 }
             } else {
-                LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxWidth()
-                    .background(Color(palette.row))) {
+                LazyColumn(
+                    state = playlistState,
+                    modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF10151A))
+                ) {
                     itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
                         val isCurrentTrack = track.uri == selectedTrack?.uri
-                        Row(Modifier.fillMaxWidth().background(
-                            if (isCurrentTrack) Color(palette.accent).copy(alpha = .24f)
-                            else Color(palette.row).copy(alpha = if (index % 2 == 0) 1f else .86f)
-                        ).clickable { onTrackSelected(track) }
-                            .border(
-                                width = if (isCurrentTrack) 1.dp else 0.dp,
-                                color = if (isCurrentTrack) Color(palette.accent) else Color.Transparent
-                            ).padding(horizontal = 5.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (isCurrentTrack) "▶" else "%02d.".format(index + 1),
-                                color = if (isCurrentTrack) Color(palette.accent) else Color(palette.muted),
-                                fontSize = 9.sp)
-                            Text(track.title, color = if (isCurrentTrack) Color(palette.accent) else Color(palette.text),
-                                fontSize = 10.sp, fontWeight = if (isCurrentTrack)
-                                    androidx.compose.ui.text.font.FontWeight.Bold
-                                else androidx.compose.ui.text.font.FontWeight.Normal,
-                                maxLines = 1, modifier = Modifier.weight(1f).padding(start = 5.dp))
-                            Text(track.artist, color = if (isCurrentTrack) Color(palette.accent)
-                                else Color(palette.muted), fontSize = 8.sp, maxLines = 1)
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(if (isCurrentTrack) Color(0xFF25452E) else Color.Transparent)
+                                .clickable { onTrackSelected(track) }
+                                .padding(horizontal = 5.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                if (isCurrentTrack) "▶" else "%02d.".format(index + 1),
+                                color = if (isCurrentTrack) Color(0xFF65E879) else Color(0xFF89939D),
+                                fontSize = 8.sp
+                            )
+                            Text(
+                                track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
+                                color = if (isCurrentTrack) Color(0xFF8BF59A) else Color(0xFFD0D5DA),
+                                fontSize = 9.sp,
+                                fontWeight = if (isCurrentTrack) androidx.compose.ui.text.font.FontWeight.Bold
+                                    else androidx.compose.ui.text.font.FontWeight.Normal,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f).padding(start = 5.dp)
+                            )
+                            val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
+                            Text(
+                                "%d:%02d".format(seconds / 60L, seconds % 60L),
+                                color = Color(0xFF929CA6),
+                                fontSize = 8.sp,
+                                modifier = Modifier.padding(start = 5.dp)
+                            )
                         }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth().background(Color(0xFF20262D)).padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ClassicTool("ADD DIR", palette, onAddFolder)
+                ClassicTool("ADD FILE", palette, onAddFiles)
+                ClassicTool("RESCAN", palette, onRescan)
+                Spacer(Modifier.weight(1f))
+                ClassicTool("SAVE", palette, onNewPlaylist)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(tracks.size.toString() + " ITEMS", color = Color(palette.muted), fontSize = 8.sp)
-                Text(if (playingIndex >= 0) "▶ NOW PLAYING" else "WINAMP-STYLE PLAYLIST",
+                Text(if (playingIndex >= 0) "▶ NOW PLAYING" else "READY",
                     color = Color(palette.accent), fontSize = 8.sp)
             }
         }
