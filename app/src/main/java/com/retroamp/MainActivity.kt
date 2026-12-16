@@ -781,7 +781,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                     }.background(Color(0xFF111820)).border(1.dp, Color(palette.muted))
                         .padding(horizontal = 10.dp, vertical = 4.dp))
                 Row(Modifier
-                    .clickable { EqualizerSettings.preampDb = 0f; preampDb = 0f }
+                    .clickable { EqualizerSettings.preampDb = 0f; preampDb = 0f; EqualizerSettingsStore(context).save() }
                     .pointerInput(preampDb) {
                         detectDragGestures { change, drag ->
                             change.consume()
