@@ -792,90 +792,147 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
     ClassicWindowFrame("EQUALIZER  •  10 BANDS", palette, modifier) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF20252C)).padding(7.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(if (enabled) "ON" else "OFF",
+        Column(
+            Modifier.fillMaxSize().background(Color(0xFF20252C)).padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (enabled) "ON" else "OFF",
                     color = if (enabled) Color(palette.accent) else Color(palette.muted),
-                    fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontSize = 10.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     modifier = Modifier.clickable {
                         enabled = !enabled
                         EqualizerSettings.enabled = enabled
                         EqualizerSettingsStore(context).save()
                     }.background(Color(0xFF111820)).border(1.dp, Color(palette.muted))
-                        .padding(horizontal = 10.dp, vertical = 4.dp))
-                Row(Modifier
-                    .clickable { EqualizerSettings.preampDb = 0f; preampDb = 0f; EqualizerSettingsStore(context).save() }
-                    .pointerInput(preampDb) {
-                        detectDragGestures { change, drag ->
-                            change.consume()
-                            preampDb = (preampDb + drag.x * 0.06f).coerceIn(-12f, 12f)
-                            EqualizerSettings.preampDb = preampDb
-                            EqualizerSettingsStore(context).save()
-                        }
-                    }.padding(horizontal = 4.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("PREAMP", color = Color(palette.muted), fontSize = 8.sp)
-                    Text("  %+.1f dB".format(preampDb), color = Color(palette.displayText), fontSize = 8.sp)
-                }
-                Text("RESET", color = Color(palette.accent), fontSize = 10.sp,
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+                Text(
+                    "11-BAND GRAPHIC EQ",
+                    color = Color(0xFF9AA6B2),
+                    fontSize = 8.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )
+                Text(
+                    "RESET",
+                    color = Color(palette.accent),
+                    fontSize = 10.sp,
                     modifier = Modifier.clickable {
                         EqualizerSettings.reset()
                         gains = EqualizerSettings.gains().toList()
                         preampDb = EqualizerSettings.preampDb
                         EqualizerSettingsStore(context).save()
-                    }.padding(4.dp))
+                    }.padding(4.dp)
+                )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("+12 dB", color = Color(palette.muted), fontSize = 7.sp)
                 Text("0 dB", color = Color(palette.muted), fontSize = 7.sp)
                 Text("−12 dB", color = Color(palette.muted), fontSize = 7.sp)
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.Bottom) {
+            Row(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                ClassicEqualizerSlider(
+                    label = "PRE",
+                    gainDb = preampDb,
+                    palette = palette,
+                    modifier = Modifier.weight(1.12f)
+                ) { next ->
+                    preampDb = next
+                    EqualizerSettings.preampDb = next
+                    EqualizerSettingsStore(context).save()
+                }
                 labels.forEachIndexed { index, label ->
-                    Column(Modifier.weight(1f).fillMaxHeight(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom) {
-                        Text("%+.0f".format(gains[index]), color = Color(palette.displayText), fontSize = 7.sp)
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()
-                            .padding(horizontal = 3.dp, vertical = 3.dp)
-                            .background(Color(0xFF0A1118)).border(1.dp, Color(0xFF596674))
-                            .pointerInput(index, gains) {
-                                detectDragGestures { change, drag ->
-                                    change.consume()
-                                    val next = EqualizerUiMath.gainAfterDrag(
-                                        gains[index], drag.y, size.height.toFloat()
-                                    )
-                                    EqualizerSettings.setBandGain(index, next)
-                                    EqualizerSettingsStore(context).save()
-                                    gains = gains.toMutableList().also { it[index] = next }
-                                }
-                            }, contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.fillMaxSize()) {
-                                val centerX = size.width / 2f
-                                val centerY = size.height / 2f
-                                val knobY = (1f - EqualizerUiMath.levelFraction(gains[index])) * size.height
-                                drawLine(Color(0xFF536171), androidx.compose.ui.geometry.Offset(centerX, 2f),
-                                    androidx.compose.ui.geometry.Offset(centerX, size.height - 2f), 3f)
-                                drawLine(Color(0xFF8A98A7), androidx.compose.ui.geometry.Offset(1f, centerY),
-                                    androidx.compose.ui.geometry.Offset(size.width - 1f, centerY), 1f)
-                                drawLine(Color(palette.accent), androidx.compose.ui.geometry.Offset(centerX, centerY),
-                                    androidx.compose.ui.geometry.Offset(centerX, knobY), 3f)
-                                drawRect(Color(0xFFB8C2CC),
-                                    topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
-                                    size = androidx.compose.ui.geometry.Size(size.width * .76f, 6f))
-                                drawLine(Color.White,
-                                    androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
-                                    androidx.compose.ui.geometry.Offset(size.width * .88f, knobY - 3f), 1f)
-                            }
-                        }
-                        Text(label, color = Color(palette.muted), fontSize = 7.sp, maxLines = 1)
+                    ClassicEqualizerSlider(
+                        label = label,
+                        gainDb = gains[index],
+                        palette = palette,
+                        modifier = Modifier.weight(1f)
+                    ) { next ->
+                        EqualizerSettings.setBandGain(index, next)
+                        EqualizerSettingsStore(context).save()
+                        gains = gains.toMutableList().also { it[index] = next }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ClassicEqualizerSlider(
+    label: String,
+    gainDb: Float,
+    palette: SkinPalette,
+    modifier: Modifier = Modifier,
+    onGainChange: (Float) -> Unit
+) {
+    Column(
+        modifier.fillMaxHeight(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Text("%+.0f".format(gainDb), color = Color(0xFFD4DCE4), fontSize = 7.sp, maxLines = 1)
+        BoxWithConstraints(
+            Modifier.weight(1f).fillMaxWidth()
+                .padding(horizontal = 2.dp, vertical = 3.dp)
+                .background(Color(0xFF0A1118))
+                .border(1.dp, Color(0xFF596674))
+                .pointerInput(gainDb) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        onGainChange(
+                            EqualizerUiMath.gainAfterDrag(gainDb, drag.y, size.height.toFloat())
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val centerX = size.width / 2f
+                val centerY = size.height / 2f
+                val knobY = (1f - EqualizerUiMath.levelFraction(gainDb)) * size.height
+                drawLine(
+                    Color(0xFF536171),
+                    androidx.compose.ui.geometry.Offset(centerX, 2f),
+                    androidx.compose.ui.geometry.Offset(centerX, size.height - 2f),
+                    3f
+                )
+                drawLine(
+                    Color(0xFF8A98A7),
+                    androidx.compose.ui.geometry.Offset(1f, centerY),
+                    androidx.compose.ui.geometry.Offset(size.width - 1f, centerY),
+                    1f
+                )
+                drawLine(
+                    Color(palette.accent),
+                    androidx.compose.ui.geometry.Offset(centerX, centerY),
+                    androidx.compose.ui.geometry.Offset(centerX, knobY),
+                    3f
+                )
+                drawRect(
+                    Color(0xFFB8C2CC),
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
+                    size = androidx.compose.ui.geometry.Size(size.width * .76f, 6f)
+                )
+                drawLine(
+                    Color.White,
+                    androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
+                    androidx.compose.ui.geometry.Offset(size.width * .88f, knobY - 3f),
+                    1f
+                )
+            }
+        }
+        Text(label, color = Color(palette.muted), fontSize = 7.sp, maxLines = 1)
     }
 }
 
