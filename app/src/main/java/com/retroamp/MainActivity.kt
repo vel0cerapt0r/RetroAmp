@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
@@ -141,6 +142,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EqualizerSettingsStore(this).load()
         musicLibrary = MusicLibrary(contentResolver, this)
         audioPlayer = AudioPlayer(this) {
             runOnUiThread {
@@ -759,6 +761,7 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 
 @Composable
 private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
+    val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
@@ -774,6 +777,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                     modifier = Modifier.clickable {
                         enabled = !enabled
                         EqualizerSettings.enabled = enabled
+                        EqualizerSettingsStore(context).save()
                     }.background(Color(0xFF111820)).border(1.dp, Color(palette.muted))
                         .padding(horizontal = 10.dp, vertical = 4.dp))
                 Row(Modifier
@@ -783,6 +787,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                             change.consume()
                             preampDb = (preampDb + drag.x * 0.06f).coerceIn(-12f, 12f)
                             EqualizerSettings.preampDb = preampDb
+                            EqualizerSettingsStore(context).save()
                         }
                     }.padding(horizontal = 4.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -793,6 +798,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                     modifier = Modifier.clickable {
                         EqualizerSettings.reset()
                         gains = EqualizerSettings.gains().toList()
+                        preampDb = EqualizerSettings.preampDb
+                        EqualizerSettingsStore(context).save()
                     }.padding(4.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -817,6 +824,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                                         gains[index], drag.y, size.height.toFloat()
                                     )
                                     EqualizerSettings.setBandGain(index, next)
+                                    EqualizerSettingsStore(context).save()
                                     gains = gains.toMutableList().also { it[index] = next }
                                 }
                             }, contentAlignment = Alignment.Center) {
