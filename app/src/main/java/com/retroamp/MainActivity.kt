@@ -52,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -876,6 +877,8 @@ private fun ClassicEqualizerSlider(
     modifier: Modifier = Modifier,
     onGainChange: (Float) -> Unit
 ) {
+    val latestGainDb = rememberUpdatedState(gainDb)
+    val latestOnGainChange = rememberUpdatedState(onGainChange)
     Column(
         modifier.fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -887,11 +890,13 @@ private fun ClassicEqualizerSlider(
                 .padding(horizontal = 2.dp, vertical = 3.dp)
                 .background(Color(0xFF0A1118))
                 .border(1.dp, Color(0xFF596674))
-                .pointerInput(gainDb) {
+                .pointerInput(label) {
                     detectDragGestures { change, drag ->
                         change.consume()
-                        onGainChange(
-                            EqualizerUiMath.gainAfterDrag(gainDb, drag.y, size.height.toFloat())
+                        latestOnGainChange.value(
+                            EqualizerUiMath.gainAfterDrag(
+                                latestGainDb.value, drag.y, size.height.toFloat()
+                            )
                         )
                     }
                 },
