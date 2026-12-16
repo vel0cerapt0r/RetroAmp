@@ -815,7 +815,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
                 Text(
-                    "11-BAND GRAPHIC EQ",
+                    "10-BAND GRAPHIC EQ",
                     color = Color(0xFF9AA6B2),
                     fontSize = 8.sp,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
@@ -897,6 +897,13 @@ private fun ClassicEqualizerSlider(
                             EqualizerUiMath.gainAfterDrag(
                                 latestGainDb.value, drag.y, size.height.toFloat()
                             )
+                        )
+                    }
+                }
+                .pointerInput(label) {
+                    detectTapGestures { offset ->
+                        latestOnGainChange.value(
+                            EqualizerUiMath.gainAtPosition(offset.y, size.height.toFloat())
                         )
                     }
                 },
