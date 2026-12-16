@@ -23,6 +23,18 @@ class EqualizerUiMathTest {
         assertEquals(-12f, EqualizerUiMath.gainAfterDrag(-11f, 100f, 50f), 0f)
     }
 
+    @Test fun tapPositionMapsTopCenterAndBottomToGainRange() {
+        assertEquals(12f, EqualizerUiMath.gainAtPosition(0f, 100f), 0f)
+        assertEquals(0f, EqualizerUiMath.gainAtPosition(50f, 100f), 0f)
+        assertEquals(-12f, EqualizerUiMath.gainAtPosition(100f, 100f), 0f)
+    }
+
+    @Test fun tapPositionIsClampedAndRejectsInvalidHeight() {
+        assertEquals(12f, EqualizerUiMath.gainAtPosition(-10f, 100f), 0f)
+        assertEquals(-12f, EqualizerUiMath.gainAtPosition(110f, 100f), 0f)
+        assertEquals(0f, EqualizerUiMath.gainAtPosition(10f, 0f), 0f)
+    }
+
     @Test fun invalidTrackHeightDoesNotChangeGain() {
         assertEquals(3f, EqualizerUiMath.gainAfterDrag(3f, -20f, 0f), 0f)
     }
