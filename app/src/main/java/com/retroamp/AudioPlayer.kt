@@ -76,6 +76,8 @@ class AudioPlayer(
         }
     }
 
+    fun pause() = withController { it.pause() }
+
     fun stop() = withController {
         it.pause()
         it.seekTo(0L)
