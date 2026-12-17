@@ -247,8 +247,7 @@ class MainActivity : ComponentActivity() {
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
-    private fun requestMusicPermission() {
-        val permission = if (Build.VERSION.SDK_INT >= 33) {
+    private fun requestMusicPermission() {        val permission = if (Build.VERSION.SDK_INT >= 33) {
             Manifest.permission.READ_MEDIA_AUDIO
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
@@ -497,8 +496,7 @@ private fun RetroAmpScreen(
                 Column {
                     TextButton(onClick = { showSkins = false; showCreateSkin = true }) { Text("CREATE SKIN") }
                     TextButton(onClick = { showSkins = false; onImportSkin() }) { Text("IMPORT .WSZ") }
-                }
-            },
+                }            },
             dismissButton = { TextButton(onClick = { showSkins = false }) { Text("CLOSE") } }
         )
     }
@@ -747,8 +745,7 @@ private fun ClassicPlayerWindow(
                     Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                         .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
                         .clickable(onClick = onTogglePlaylist)
-                ) {
-                    drawImage(playlistToggleBitmap, srcOffset = IntOffset(source.x, source.y),
+                ) {                    drawImage(playlistToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
                         dstSize = IntSize(size.width.toInt(), size.height.toInt()))
                 }
@@ -842,7 +839,6 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                     EqualizerSettings.enabled = enabled
                     EqualizerSettingsStore(context).save()
                 }
-                ClassicTool("AUTO", palette) { }
                 Spacer(Modifier.weight(1f))
                 Text("PREAMP", color = Color(0xFFAAB9C8), fontSize = 7.sp)
                 Text("%+.1f dB".format(preampDb), color = Color(0xFFE0E8F0), fontSize = 7.sp)
@@ -997,8 +993,7 @@ private fun ClassicPlaylistWindow(
                         Row(Modifier.fillMaxWidth()
                             .background(if (current) Color(0xFF263D52) else if (index % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
                             .clickable { onTrackSelected(track) }.padding(horizontal = 5.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (current) "▶" else "%02d.".format(index + 1),
+                            verticalAlignment = Alignment.CenterVertically) {                            Text(if (current) "▶" else "%02d.".format(index + 1),
                                 color = if (current) Color(0xFF8FE5A0) else Color(0xFF8A9BAD),
                                 fontSize = 8.sp, modifier = Modifier.width(28.dp))
                             Text(track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
