@@ -106,6 +106,8 @@ class AudioPlayer(
         it.seekTo(0L)
     }
 
+    fun clearQueue() = withController { it.clearMediaItems() }
+
     fun isControllerConnected(): Boolean = controller != null
     fun currentIndex(): Int = controller?.currentMediaItemIndex ?: 0
     fun currentMediaId(): String? = controller?.currentMediaItem?.mediaId
