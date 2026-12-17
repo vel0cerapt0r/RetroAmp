@@ -407,7 +407,7 @@ class MainActivity : ComponentActivity() {
         tracks = PlaylistRules.removeTrack(tracks, index)
 
         if (tracks.isEmpty()) {
-            audioPlayer.stop()
+            audioPlayer.clearQueue()
             selectedTrack = null
             playing = false
         } else if (current?.uri == removed.uri) {
