@@ -83,6 +83,7 @@ class AudioPlayer(
         it.seekTo(0L)
     }
 
+    fun isControllerConnected(): Boolean = controller != null
     fun currentIndex(): Int = controller?.currentMediaItemIndex ?: 0
     fun isPlaying(): Boolean = controller?.isPlaying == true
     fun currentPosition(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
