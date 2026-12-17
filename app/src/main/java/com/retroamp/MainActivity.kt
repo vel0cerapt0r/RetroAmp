@@ -233,7 +233,9 @@ class MainActivity : ComponentActivity() {
                         onCreateSkin = ::createSkin,
                         onImportSkin = ::openSkinPicker,
                         onCreateCollection = ::createCollection,
-                        onSelectCollection = ::selectCollection
+                        onSelectCollection = ::selectCollection,
+                        onMoveTrack = ::moveTrack,
+                        onRemoveTrack = ::removeTrack
                     )
                 }
             }
@@ -382,6 +384,44 @@ class MainActivity : ComponentActivity() {
         toast("${collection.name}: ${tracks.size} tracks")
     }
 
+    private fun moveTrack(fromIndex: Int, toIndex: Int) {
+        if (fromIndex !in tracks.indices || toIndex !in tracks.indices || fromIndex == toIndex) return
+        val currentId = audioPlayer.currentMediaId()
+        val current = tracks.firstOrNull { it.id.toString() == currentId } ?: selectedTrack
+        val position = audioPlayer.currentPosition()
+        val wasPlaying = audioPlayer.isPlaying()
+        tracks = PlaylistRules.moveTrack(tracks, fromIndex, toIndex)
+        if (current != null && tracks.any { it.uri == current.uri }) {
+            audioPlayer.replaceQueue(tracks, current, position, wasPlaying)
+            selectedTrack = current
+        }
+        persistPlaybackSession()
+    }
+
+    private fun removeTrack(index: Int) {
+        val removed = tracks.getOrNull(index) ?: return
+        val currentId = audioPlayer.currentMediaId()
+        val current = tracks.firstOrNull { it.id.toString() == currentId } ?: selectedTrack
+        val position = audioPlayer.currentPosition()
+        val wasPlaying = audioPlayer.isPlaying()
+        tracks = PlaylistRules.removeTrack(tracks, index)
+
+        if (tracks.isEmpty()) {
+            audioPlayer.stop()
+            selectedTrack = null
+            playing = false
+        } else if (current?.uri == removed.uri) {
+            val next = tracks[index.coerceAtMost(tracks.lastIndex)]
+            selectedTrack = next
+            audioPlayer.play(tracks, next)
+            playing = true
+        } else if (current != null && tracks.any { it.uri == current.uri }) {
+            audioPlayer.replaceQueue(tracks, current, position, wasPlaying)
+            selectedTrack = current
+        }
+        persistPlaybackSession()
+    }
+
     override fun onPause() {
         persistPlaybackSession()
         super.onPause()
@@ -412,7 +452,9 @@ private fun RetroAmpScreen(
     onRescan: () -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onSelectSkin: (String) -> Unit, onCreateSkin: (String, SkinPalette) -> Unit,
     onImportSkin: () -> Unit, onCreateCollection: (String, Boolean) -> Unit,
-    onSelectCollection: (MusicCollection) -> Unit
+    onSelectCollection: (MusicCollection) -> Unit,
+    onMoveTrack: (Int, Int) -> Unit,
+    onRemoveTrack: (Int) -> Unit
 ) {
     var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
     var showEqualizerWindow by remember { mutableStateOf(true) }
@@ -439,7 +481,7 @@ private fun RetroAmpScreen(
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
@@ -458,7 +500,7 @@ private fun RetroAmpScreen(
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
-                            onAddFolder, onAddFiles, onRescan
+                            onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack
                         ) {
                             createAsLibrary = false
                             showCreateCollection = true
@@ -959,7 +1001,8 @@ private fun ClassicEqualizerSlider(
 private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
-    onRescan: () -> Unit, onNewPlaylist: () -> Unit
+    onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
+    onNewPlaylist: () -> Unit
 ) {
     val playlistState = rememberLazyListState()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
@@ -1002,6 +1045,14 @@ private fun ClassicPlaylistWindow(
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
                                 color = Color(0xFF9AAABD), fontSize = 8.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("↑", color = Color(0xFF9DB4C8), fontSize = 10.sp,
+                                    modifier = Modifier.clickable { if (index > 0) onMoveTrack(index, index - 1) })
+                                Text("↓", color = Color(0xFF9DB4C8), fontSize = 10.sp,
+                                    modifier = Modifier.clickable { if (index < tracks.lastIndex) onMoveTrack(index, index + 1) })
+                                Text("×", color = Color(0xFFE29A9A), fontSize = 11.sp,
+                                    modifier = Modifier.clickable { onRemoveTrack(index) })
+                            }
                         }
                     }
                 }
