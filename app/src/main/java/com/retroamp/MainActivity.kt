@@ -383,6 +383,11 @@ class MainActivity : ComponentActivity() {
         toast("${collection.name}: ${tracks.size} tracks")
     }
 
+    override fun onPause() {
+        persistPlaybackSession()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         positionHandler.removeCallbacks(positionTicker)
         persistPlaybackSession()
