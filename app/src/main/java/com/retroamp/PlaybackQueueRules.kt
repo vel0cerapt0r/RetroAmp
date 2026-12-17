@@ -4,6 +4,6 @@ object PlaybackQueueRules {
     fun startIndex(queueIds: List<String>, selectedId: String): Int =
         queueIds.indexOf(selectedId).takeIf { it >= 0 } ?: 0
 
-    fun currentTrack(tracks: List<Track>, mediaId: String?): Track? =
-        mediaId?.let { id -> tracks.firstOrNull { it.id.toString() == id } }
+    fun currentTrackIndex(queueIds: List<String>, mediaId: String?): Int =
+        mediaId?.let(queueIds::indexOf)?.takeIf { it >= 0 } ?: -1
 }
