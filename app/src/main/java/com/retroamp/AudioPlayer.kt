@@ -85,6 +85,7 @@ class AudioPlayer(
 
     fun isControllerConnected(): Boolean = controller != null
     fun currentIndex(): Int = controller?.currentMediaItemIndex ?: 0
+    fun currentMediaId(): String? = controller?.currentMediaItem?.mediaId
     fun isPlaying(): Boolean = controller?.isPlaying == true
     fun currentPosition(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
     fun duration(): Long = controller?.duration?.takeIf { it > 0L } ?: 0L
