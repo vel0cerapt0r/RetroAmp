@@ -18,7 +18,7 @@ object PlaylistRules {
         return existing + incoming.filter { known.add(it.uri.toString()) }
     }
 
-    fun moveTrack(tracks: List<Track>, fromIndex: Int, toIndex: Int): List<Track> {
+    fun <T> moveTrack(tracks: List<T>, fromIndex: Int, toIndex: Int): List<T> {
         if (fromIndex !in tracks.indices || toIndex !in tracks.indices || fromIndex == toIndex) return tracks
         return tracks.toMutableList().also { moved ->
             val track = moved.removeAt(fromIndex)
@@ -26,7 +26,7 @@ object PlaylistRules {
         }
     }
 
-    fun removeTrack(tracks: List<Track>, index: Int): List<Track> =
+    fun <T> removeTrack(tracks: List<T>, index: Int): List<T> =
         if (index in tracks.indices) tracks.filterIndexed { itemIndex, _ -> itemIndex != index } else tracks
 
     fun createCollection(name: String, tracks: List<Track>, isLibrary: Boolean = false): MusicCollection {
