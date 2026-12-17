@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
                 shuffleEnabled = audioPlayer.shuffleEnabled()
                 repeatEnabled = audioPlayer.repeatEnabled()
                 selectedTrack = tracks.getOrNull(audioPlayer.currentIndex()) ?: selectedTrack
+                persistPlaybackSession()
                 positionHandler.removeCallbacks(positionTicker)
                 positionTicker.run()
             }
@@ -281,6 +282,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun persistPlaybackSession() {
+        if (!audioPlayer.isControllerConnected()) return
         val uri = selectedTrack?.uri?.toString() ?: return
         playbackSessionStore.save(PlaybackSessionSnapshot(uri, audioPlayer.currentPosition(), audioPlayer.isPlaying()))
     }
@@ -295,18 +297,21 @@ class MainActivity : ComponentActivity() {
     private fun togglePlayback() {
         audioPlayer.toggle()
         playing = audioPlayer.isPlaying()
+        persistPlaybackSession()
     }
 
     private fun previousTrack() {
         audioPlayer.previous()
         selectedTrack = tracks.getOrNull(audioPlayer.currentIndex())
         playing = audioPlayer.isPlaying()
+        persistPlaybackSession()
     }
 
     private fun nextTrack() {
         audioPlayer.next()
         selectedTrack = tracks.getOrNull(audioPlayer.currentIndex())
         playing = audioPlayer.isPlaying()
+        persistPlaybackSession()
     }
 
     private fun stopPlayback() {
