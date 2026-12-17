@@ -19,23 +19,18 @@ class PlaybackQueueRulesTest {
         assertEquals(0, PlaybackQueueRules.startIndex(emptyList(), "missing"))
     }
     @Test
-    fun currentTrackIsResolvedByMediaIdRatherThanQueueIndex() {
-        val tracks = listOf(
-            Track(1L, "First", "", "", android.net.Uri.parse("content://audio/1"), 1000L),
-            Track(2L, "Second", "", "", android.net.Uri.parse("content://audio/2"), 1000L),
-            Track(3L, "Third", "", "", android.net.Uri.parse("content://audio/3"), 1000L)
-        )
-
-        assertEquals(tracks[2], PlaybackQueueRules.currentTrack(tracks, "3"))
+    fun currentTrackIndexIsResolvedByStableMediaId() {
+        assertEquals(2, PlaybackQueueRules.currentTrackIndex(listOf("1", "2", "3"), "3"))
     }
 
     @Test
     fun missingCurrentMediaIdDoesNotSelectAnUnrelatedTrack() {
-        val tracks = listOf(
-            Track(1L, "First", "", "", android.net.Uri.parse("content://audio/1"), 1000L)
-        )
+        assertEquals(-1, PlaybackQueueRules.currentTrackIndex(listOf("1"), "unknown"))
+    }
 
-        assertEquals(null, PlaybackQueueRules.currentTrack(tracks, "unknown"))
+    @Test
+    fun nullCurrentMediaIdDoesNotSelectAnUnrelatedTrack() {
+        assertEquals(-1, PlaybackQueueRules.currentTrackIndex(listOf("1"), null))
     }
 
 }
