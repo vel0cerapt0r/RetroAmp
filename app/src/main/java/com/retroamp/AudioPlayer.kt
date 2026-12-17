@@ -14,7 +14,7 @@ class AudioPlayer(
     private val onStateChanged: () -> Unit = {}
 ) {
     private var controller: MediaController? = null
-    private var pendingAction: ((MediaController) -> Unit)? = null
+    private val pendingActions = PendingControllerActions<MediaController>()
     private val future = MediaController.Builder(
         context,
         SessionToken(context, ComponentName(context, PlaybackService::class.java))
@@ -29,8 +29,7 @@ class AudioPlayer(
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = onStateChanged()
                     override fun onPlaybackStateChanged(playbackState: Int) = onStateChanged()
                 })
-                pendingAction?.invoke(connected)
-                pendingAction = null
+                pendingActions.drainInto(connected)
                 onStateChanged()
             }
         }, ContextCompat.getMainExecutor(context))
@@ -38,7 +37,7 @@ class AudioPlayer(
 
     private fun withController(action: (MediaController) -> Unit) {
         val active = controller
-        if (active != null) action(active) else pendingAction = action
+        if (active != null) action(active) else pendingActions.enqueue(action)
     }
 
     fun play(queue: List<Track>, selected: Track) {
@@ -110,7 +109,7 @@ class AudioPlayer(
     }
 
     fun release() {
-        pendingAction = null
+        pendingActions.clear()
         val active = controller
         controller = null
         if (active != null) {
