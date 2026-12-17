@@ -62,6 +62,29 @@ class AudioPlayer(
         }
     }
 
+    fun replaceQueue(queue: List<Track>, selected: Track, positionMs: Long, resumePlayback: Boolean) {
+        if (queue.isEmpty()) return
+        val startIndex = PlaybackQueueRules.startIndex(queue.map { it.id.toString() }, selected.id.toString())
+        val items = queue.map { track ->
+            MediaItem.Builder()
+                .setMediaId(track.id.toString())
+                .setUri(track.uri)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .setAlbumTitle(track.album)
+                        .build()
+                )
+                .build()
+        }
+        withController {
+            it.setMediaItems(items, startIndex, positionMs.coerceAtLeast(0L))
+            it.prepare()
+            if (resumePlayback) it.play() else it.pause()
+        }
+    }
+
     fun toggle() = withController { if (it.isPlaying) it.pause() else it.play() }
 
     fun previous() = withController {
