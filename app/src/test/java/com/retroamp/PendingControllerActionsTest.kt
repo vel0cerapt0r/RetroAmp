@@ -7,9 +7,9 @@ class PendingControllerActionsTest {
     @Test
     fun keepsEveryActionInArrivalOrderUntilControllerConnects() {
         val pending = PendingControllerActions<StringBuilder>()
-        pending.enqueue { append("volume;") }
-        pending.enqueue { append("balance;") }
-        pending.enqueue { append("shuffle;") }
+        pending.enqueue { it.append("volume;") }
+        pending.enqueue { it.append("balance;") }
+        pending.enqueue { it.append("shuffle;") }
 
         val controller = StringBuilder()
         pending.drainInto(controller)
@@ -22,9 +22,9 @@ class PendingControllerActionsTest {
     fun actionsAddedAfterDrainRemainAvailableForNextConnection() {
         val pending = PendingControllerActions<StringBuilder>()
         val first = StringBuilder()
-        pending.enqueue { append("first;") }
+        pending.enqueue { it.append("first;") }
         pending.drainInto(first)
-        pending.enqueue { append("second;") }
+        pending.enqueue { it.append("second;") }
 
         val second = StringBuilder()
         pending.drainInto(second)
