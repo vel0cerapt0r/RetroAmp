@@ -532,41 +532,22 @@ private fun ClassicWindowFrame(
     title: String, palette: SkinPalette, modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(
-        modifier
-            .background(Color(0xFF171B20))
-            .border(1.dp, Color(0xFF080A0D))
-            .border(1.dp, Color(0xFF68717A).copy(alpha = .85f))
-    ) {
-        Row(
-            Modifier.fillMaxWidth()
-                .background(Color(0xFF252B32))
-                .border(width = 1.dp, color = Color(0xFF424B55))
-                .padding(start = 5.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "◆",
-                color = Color(palette.accent),
-                fontSize = 7.sp,
-                modifier = Modifier.padding(end = 4.dp)
-            )
-            Text(
-                title.uppercase(),
-                color = Color(0xFFD4D9DE),
-                fontSize = 8.sp,
+    Column(modifier.background(Color(0xFF8A929A)).border(1.dp, Color(0xFFE0E5EA))
+        .padding(2.dp).background(Color(0xFF111820)).border(1.dp, Color(0xFF05080B))) {
+        Row(Modifier.fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xFF526D8A), Color(0xFF263D58), Color(0xFF17283B))))
+            .border(1.dp, Color(0xFF7890A8)).padding(start = 5.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("◆", color = Color(0xFFB8D7F2), fontSize = 7.sp, modifier = Modifier.padding(end = 4.dp))
+            Text(title.uppercase(), color = Color(0xFFE5EDF5), fontSize = 8.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                maxLines = 1
-            )
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            Text("—  □  ×", color = Color(0xFFC5D2DF), fontSize = 7.sp)
         }
-        Box(
-            Modifier.fillMaxWidth()
-                .background(Color(0xFF11161C))
-                .border(width = 1.dp, color = Color(0xFF050709))
-        ) {
-            content()
-        }
+        Box(Modifier.fillMaxWidth().background(Color(0xFF18222D))
+            .border(1.dp, Color(0xFF05090E)).padding(2.dp)) { content() }
     }
 }
 
@@ -852,78 +833,51 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
-    ClassicWindowFrame("EQUALIZER  •  10 BANDS", palette, modifier) {
-        Column(
-            Modifier.fillMaxSize().background(Color(0xFF20252C)).padding(6.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (enabled) "ON" else "OFF",
-                    color = if (enabled) Color(palette.accent) else Color(palette.muted),
-                    fontSize = 10.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    modifier = Modifier.clickable {
-                        enabled = !enabled
-                        EqualizerSettings.enabled = enabled
-                        EqualizerSettingsStore(context).save()
-                    }.background(Color(0xFF111820)).border(1.dp, Color(palette.muted))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-                Text(
-                    "10-BAND GRAPHIC EQ",
-                    color = Color(0xFF9AA6B2),
-                    fontSize = 8.sp,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                )
-                Text(
-                    "RESET",
-                    color = Color(palette.accent),
-                    fontSize = 10.sp,
-                    modifier = Modifier.clickable {
-                        EqualizerSettings.reset()
-                        gains = EqualizerSettings.gains().toList()
-                        preampDb = EqualizerSettings.preampDb
-                        EqualizerSettingsStore(context).save()
-                    }.padding(4.dp)
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("+12 dB", color = Color(palette.muted), fontSize = 7.sp)
-                Text("0 dB", color = Color(palette.muted), fontSize = 7.sp)
-                Text("−12 dB", color = Color(palette.muted), fontSize = 7.sp)
-            }
-            Row(
-                Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                ClassicEqualizerSlider(
-                    label = "PRE",
-                    gainDb = preampDb,
-                    palette = palette,
-                    modifier = Modifier.weight(1.12f)
-                ) { next ->
-                    preampDb = next
-                    EqualizerSettings.preampDb = next
+    ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF17232F)).padding(5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                ClassicTool(if (enabled) "ON" else "OFF", palette) {
+                    enabled = !enabled
+                    EqualizerSettings.enabled = enabled
                     EqualizerSettingsStore(context).save()
                 }
-                labels.forEachIndexed { index, label ->
-                    ClassicEqualizerSlider(
-                        label = label,
-                        gainDb = gains[index],
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    ) { next ->
-                        EqualizerSettings.setBandGain(index, next)
+                ClassicTool("AUTO", palette) { }
+                Spacer(Modifier.weight(1f))
+                Text("PREAMP", color = Color(0xFFAAB9C8), fontSize = 7.sp)
+                Text("%+.1f dB".format(preampDb), color = Color(0xFFE0E8F0), fontSize = 7.sp)
+                ClassicTool("RESET", palette) {
+                    EqualizerSettings.reset()
+                    gains = EqualizerSettings.gains().toList()
+                    preampDb = EqualizerSettings.preampDb
+                    EqualizerSettingsStore(context).save()
+                }
+            }
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1.12f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("PRE", color = Color(0xFFB7C7D7), fontSize = 7.sp)
+                    ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f)) { next ->
+                        preampDb = next
+                        EqualizerSettings.preampDb = next
                         EqualizerSettingsStore(context).save()
-                        gains = gains.toMutableList().also { it[index] = next }
                     }
                 }
+                labels.forEachIndexed { index, label ->
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("%+.0f".format(gains[index]), color = Color(0xFFDCE5ED), fontSize = 7.sp)
+                        ClassicEqualizerSlider(label, gains[index], palette, Modifier.weight(1f)) { next ->
+                            EqualizerSettings.setBandGain(index, next)
+                            EqualizerSettingsStore(context).save()
+                            gains = gains.toMutableList().also { it[index] = next }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("+12", color = Color(0xFF9BAFC2), fontSize = 7.sp)
+                Text("0 dB", color = Color(0xFF9BAFC2), fontSize = 7.sp)
+                Text("−12", color = Color(0xFF9BAFC2), fontSize = 7.sp)
             }
         }
     }
@@ -1019,79 +973,63 @@ private fun ClassicPlaylistWindow(
     LaunchedEffect(selectedTrack?.uri, tracks) {
         if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
     }
-    ClassicWindowFrame("PLAYLIST EDITOR  •  " + tracks.size + " TRACKS", palette, modifier) {
-        Column(Modifier.fillMaxSize().padding(4.dp)) {
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFF20262D)).padding(horizontal = 5.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("PLAYLIST", color = Color(0xFFD4D9DE), fontSize = 8.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text(tracks.size.toString() + " TRACKS", color = Color(palette.accent), fontSize = 8.sp)
+    ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF111A24)).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xFF304B68), Color(0xFF1B3047))))
+                .padding(horizontal = 5.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(" #    TITLE", color = Color(0xFFE2EAF2), fontSize = 8.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                Text("${tracks.size} ITEMS", color = Color(0xFFB8D0E6), fontSize = 8.sp)
+            }
+            Row(Modifier.fillMaxWidth().background(Color(0xFF0B1118)).padding(horizontal = 5.dp, vertical = 3.dp)) {
+                Text("FILE", color = Color(0xFF8398AC), fontSize = 7.sp, modifier = Modifier.weight(1f))
+                Text("LENGTH", color = Color(0xFF8398AC), fontSize = 7.sp)
             }
             if (tracks.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF10151A)),
+                Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF080D13)),
                     contentAlignment = Alignment.Center) {
-                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(palette.muted), fontSize = 10.sp)
+                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(0xFF8294A6), fontSize = 9.sp)
                 }
             } else {
-                LazyColumn(
-                    state = playlistState,
-                    modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF10151A))
-                ) {
+                LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxWidth()
+                    .background(Color(0xFF080D13)).border(1.dp, Color(0xFF344657))) {
                     itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
-                        val isCurrentTrack = track.uri == selectedTrack?.uri
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .background(if (isCurrentTrack) Color(0xFF25452E) else Color.Transparent)
-                                .clickable { onTrackSelected(track) }
-                                .padding(horizontal = 5.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                if (isCurrentTrack) "▶" else "%02d.".format(index + 1),
-                                color = if (isCurrentTrack) Color(0xFF65E879) else Color(0xFF89939D),
-                                fontSize = 8.sp
-                            )
-                            Text(
-                                track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
-                                color = if (isCurrentTrack) Color(0xFF8BF59A) else Color(0xFFD0D5DA),
-                                fontSize = 9.sp,
-                                fontWeight = if (isCurrentTrack) androidx.compose.ui.text.font.FontWeight.Bold
-                                    else androidx.compose.ui.text.font.FontWeight.Normal,
-                                maxLines = 1,
-                                modifier = Modifier.weight(1f).padding(start = 5.dp)
-                            )
+                        val current = track.uri == selectedTrack?.uri
+                        Row(Modifier.fillMaxWidth()
+                            .background(if (current) Color(0xFF263D52) else if (index % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
+                            .clickable { onTrackSelected(track) }.padding(horizontal = 5.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (current) "▶" else "%02d.".format(index + 1),
+                                color = if (current) Color(0xFF8FE5A0) else Color(0xFF8A9BAD),
+                                fontSize = 8.sp, modifier = Modifier.width(28.dp))
+                            Text(track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
+                                color = if (current) Color(0xFFE3F4E7) else Color(0xFFD0DCE7),
+                                fontSize = 8.sp, maxLines = 1, modifier = Modifier.weight(1f))
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
-                            Text(
-                                "%d:%02d".format(seconds / 60L, seconds % 60L),
-                                color = Color(0xFF929CA6),
-                                fontSize = 8.sp,
-                                modifier = Modifier.padding(start = 5.dp)
-                            )
+                            Text("%d:%02d".format(seconds / 60L, seconds % 60L),
+                                color = Color(0xFF9AAABD), fontSize = 8.sp)
                         }
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFF20262D)).padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClassicTool("ADD DIR", palette, onAddFolder)
-                ClassicTool("ADD FILE", palette, onAddFiles)
-                ClassicTool("RESCAN", palette, onRescan)
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                ClassicTool("ADD", palette, onAddFiles)
+                ClassicTool("DIR", palette, onAddFolder)
+                ClassicTool("SCAN", palette, onRescan)
                 Spacer(Modifier.weight(1f))
                 ClassicTool("SAVE", palette, onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tracks.size.toString() + " ITEMS", color = Color(palette.muted), fontSize = 8.sp)
-                Text(if (playingIndex >= 0) "▶ NOW PLAYING" else "READY",
-                    color = Color(palette.accent), fontSize = 8.sp)
+                Text("${tracks.size} TRACKS", color = Color(0xFF8398AC), fontSize = 7.sp)
+                Text(if (playingIndex >= 0) "▶ PLAYING ${playingIndex + 1}/${tracks.size}" else "STOPPED",
+                    color = Color(0xFF91CBA0), fontSize = 7.sp)
             }
         }
     }
 }
+
 @Composable
 private fun ClassicLibraryWindow(
     palette: SkinPalette, tracks: List<Track>, collections: List<MusicCollection>,
