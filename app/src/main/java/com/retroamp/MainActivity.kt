@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
                 playbackBalance = audioPlayer.balance()
                 shuffleEnabled = audioPlayer.shuffleEnabled()
                 repeatEnabled = audioPlayer.repeatEnabled()
-                selectedTrack = tracks.getOrNull(audioPlayer.currentIndex()) ?: selectedTrack
+                selectedTrack = PlaybackQueueRules.currentTrack(tracks, audioPlayer.currentMediaId()) ?: selectedTrack
                 persistPlaybackSession()
                 positionHandler.removeCallbacks(positionTicker)
                 positionTicker.run()
@@ -301,14 +301,14 @@ class MainActivity : ComponentActivity() {
 
     private fun previousTrack() {
         audioPlayer.previous()
-        selectedTrack = tracks.getOrNull(audioPlayer.currentIndex())
+        selectedTrack = PlaybackQueueRules.currentTrack(tracks, audioPlayer.currentMediaId())
         playing = audioPlayer.isPlaying()
         persistPlaybackSession()
     }
 
     private fun nextTrack() {
         audioPlayer.next()
-        selectedTrack = tracks.getOrNull(audioPlayer.currentIndex())
+        selectedTrack = PlaybackQueueRules.currentTrack(tracks, audioPlayer.currentMediaId())
         playing = audioPlayer.isPlaying()
         persistPlaybackSession()
     }
