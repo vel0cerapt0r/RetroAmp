@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -73,6 +74,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var sourceStore: MusicSourceStore
     private lateinit var collectionStore: MusicCollectionStore
     private lateinit var playbackSettingsStore: PlaybackSettingsStore
+    private lateinit var playbackSessionStore: PlaybackSessionStore
+    private var sessionRestoreAttempted = false
+    private var lastSessionSaveElapsed = 0L
 
     private var allTracks by mutableStateOf<List<Track>>(emptyList())
     private var tracks by mutableStateOf<List<Track>>(emptyList())
@@ -101,7 +105,14 @@ class MainActivity : ComponentActivity() {
             if (!::audioPlayer.isInitialized) return
             playbackPositionMs = audioPlayer.currentPosition()
             playbackDurationMs = audioPlayer.duration()
-            if (playing) positionHandler.postDelayed(this, 250L)
+            if (playing) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastSessionSaveElapsed >= 1_000L) {
+                    persistPlaybackSession()
+                    lastSessionSaveElapsed = now
+                }
+                positionHandler.postDelayed(this, 250L)
+            }
         }
     }
     private var collections by mutableStateOf<List<MusicCollection>>(emptyList())
@@ -146,6 +157,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         EqualizerSettingsStore(this).load()
         playbackSettingsStore = PlaybackSettingsStore(this)
+        playbackSessionStore = PlaybackSessionStore(this)
         val savedPlayback = playbackSettingsStore.load()
         playbackVolume = savedPlayback.volume
         playbackBalance = savedPlayback.balance
@@ -251,12 +263,33 @@ class MainActivity : ComponentActivity() {
         allTracks = musicLibrary.loadTracks(sourceStore.folders(), sourceStore.files())
         tracks = allTracks
         collections = collectionStore.all()
+        restorePlaybackSessionIfAvailable()
+    }
+
+    private fun restorePlaybackSessionIfAvailable() {
+        if (sessionRestoreAttempted) return
+        val snapshot = playbackSessionStore.load()
+        val uri = snapshot.mediaUri ?: run { sessionRestoreAttempted = true; return }
+        val track = tracks.firstOrNull { it.uri.toString() == uri } ?: return
+        sessionRestoreAttempted = true
+        selectedTrack = track
+        audioPlayer.play(tracks, track)
+        audioPlayer.seekTo(snapshot.positionMs)
+        if (!snapshot.wasPlaying) audioPlayer.pause()
+        playing = snapshot.wasPlaying
+        playbackPositionMs = snapshot.positionMs
+    }
+
+    private fun persistPlaybackSession() {
+        val uri = selectedTrack?.uri?.toString() ?: return
+        playbackSessionStore.save(PlaybackSessionSnapshot(uri, audioPlayer.currentPosition(), audioPlayer.isPlaying()))
     }
 
     private fun playTrack(track: Track) {
         selectedTrack = track
         audioPlayer.play(tracks, track)
         playing = true
+        persistPlaybackSession()
     }
 
     private fun togglePlayback() {
@@ -279,6 +312,7 @@ class MainActivity : ComponentActivity() {
     private fun stopPlayback() {
         audioPlayer.stop()
         playing = false
+        persistPlaybackSession()
     }
 
     private fun selectSkin(id: String) {
@@ -346,6 +380,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         positionHandler.removeCallbacks(positionTicker)
+        persistPlaybackSession()
         audioPlayer.release()
         super.onDestroy()
     }
