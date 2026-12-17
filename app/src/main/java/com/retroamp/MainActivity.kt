@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var skinStore: SkinStore
     private lateinit var sourceStore: MusicSourceStore
     private lateinit var collectionStore: MusicCollectionStore
+    private lateinit var playbackSettingsStore: PlaybackSettingsStore
 
     private var allTracks by mutableStateOf<List<Track>>(emptyList())
     private var tracks by mutableStateOf<List<Track>>(emptyList())
@@ -144,6 +145,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EqualizerSettingsStore(this).load()
+        playbackSettingsStore = PlaybackSettingsStore(this)
+        val savedPlayback = playbackSettingsStore.load()
+        playbackVolume = savedPlayback.volume
+        playbackBalance = savedPlayback.balance
+        shuffleEnabled = savedPlayback.shuffleEnabled
+        repeatEnabled = savedPlayback.repeatEnabled
         musicLibrary = MusicLibrary(contentResolver, this)
         audioPlayer = AudioPlayer(this) {
             runOnUiThread {
@@ -157,6 +164,10 @@ class MainActivity : ComponentActivity() {
                 positionTicker.run()
             }
         }
+        audioPlayer.setVolume(playbackVolume)
+        audioPlayer.setBalance(playbackBalance)
+        audioPlayer.setShuffleEnabled(shuffleEnabled)
+        audioPlayer.setRepeatEnabled(repeatEnabled)
         skinStore = SkinStore(this)
         sourceStore = MusicSourceStore(this)
         collectionStore = MusicCollectionStore(this)
@@ -198,10 +209,10 @@ class MainActivity : ComponentActivity() {
                         onNext = ::nextTrack,
                         onStop = ::stopPlayback,
                         onSeekTo = { fraction -> audioPlayer.seekTo((playbackDurationMs * fraction.coerceIn(0f, 1f)).toLong()) },
-                        onVolumeChange = { value -> playbackVolume = value.coerceIn(0f, 1f); audioPlayer.setVolume(playbackVolume) },
-                        onBalanceChange = { value -> playbackBalance = value.coerceIn(-1f, 1f); audioPlayer.setBalance(playbackBalance) },
-                        onToggleShuffle = { audioPlayer.toggleShuffle(); shuffleEnabled = audioPlayer.shuffleEnabled() },
-                        onToggleRepeat = { audioPlayer.toggleRepeat(); repeatEnabled = audioPlayer.repeatEnabled() },
+                        onVolumeChange = { value -> playbackVolume = value.coerceIn(0f, 1f); audioPlayer.setVolume(playbackVolume); persistPlaybackSettings() },
+                        onBalanceChange = { value -> playbackBalance = value.coerceIn(-1f, 1f); audioPlayer.setBalance(playbackBalance); persistPlaybackSettings() },
+                        onToggleShuffle = { audioPlayer.toggleShuffle(); shuffleEnabled = audioPlayer.shuffleEnabled(); persistPlaybackSettings() },
+                        onToggleRepeat = { audioPlayer.toggleRepeat(); repeatEnabled = audioPlayer.repeatEnabled(); persistPlaybackSettings() },
                         onRescan = ::requestMusicPermission,
                         onAddFolder = { folderPickerLauncher.launch(null) },
                         onAddFiles = { filesPickerLauncher.launch(arrayOf("audio/*")) },
@@ -215,6 +226,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         requestMusicPermission()
+    }
+
+    private fun persistPlaybackSettings() {
+        playbackSettingsStore.save(PlaybackSettings(playbackVolume, playbackBalance, shuffleEnabled, repeatEnabled))
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
