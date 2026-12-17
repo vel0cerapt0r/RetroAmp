@@ -7,7 +7,7 @@ package com.retroamp
 internal class PendingControllerActions<T> {
     private val actions = ArrayDeque<(T) -> Unit>()
 
-    fun enqueue(action: T.() -> Unit) {
+    fun enqueue(action: (T) -> Unit {
         actions.addLast(action)
     }
 
