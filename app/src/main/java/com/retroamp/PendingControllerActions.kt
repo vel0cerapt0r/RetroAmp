@@ -17,5 +17,7 @@ internal class PendingControllerActions<T> {
         }
     }
 
+    fun clear() = actions.clear()
+
     fun size(): Int = actions.size
 }
