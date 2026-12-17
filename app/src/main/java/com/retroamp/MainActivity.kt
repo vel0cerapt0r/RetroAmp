@@ -544,7 +544,6 @@ private fun ClassicWindowFrame(
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            Text("—  □  ×", color = Color(0xFFC5D2DF), fontSize = 7.sp)
         }
         Box(Modifier.fillMaxWidth().background(Color(0xFF18222D))
             .border(1.dp, Color(0xFF05090E)).padding(2.dp)) { content() }
@@ -856,7 +855,6 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Column(Modifier.weight(1.12f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("PRE", color = Color(0xFFB7C7D7), fontSize = 7.sp)
                     ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f)) { next ->
                         preampDb = next
                         EqualizerSettings.preampDb = next
@@ -865,7 +863,6 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                 }
                 labels.forEachIndexed { index, label ->
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("%+.0f".format(gains[index]), color = Color(0xFFDCE5ED), fontSize = 7.sp)
                         ClassicEqualizerSlider(label, gains[index], palette, Modifier.weight(1f)) { next ->
                             EqualizerSettings.setBandGain(index, next)
                             EqualizerSettingsStore(context).save()
