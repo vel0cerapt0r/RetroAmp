@@ -38,4 +38,18 @@ class EqualizerUiMathTest {
     @Test fun invalidTrackHeightDoesNotChangeGain() {
         assertEquals(3f, EqualizerUiMath.gainAfterDrag(3f, -20f, 0f), 0f)
     }
+
+    @Test fun curvePositionsFollowBandGainsFromTopToBottom() {
+        assertEquals(
+            listOf(0f, 0.5f, 1f),
+            EqualizerUiMath.curvePositions(listOf(12f, 0f, -12f))
+        )
+    }
+
+    @Test fun curvePositionsClampOutOfRangeBandGains() {
+        assertEquals(
+            listOf(0f, 1f),
+            EqualizerUiMath.curvePositions(listOf(30f, -30f))
+        )
+    }
 }
