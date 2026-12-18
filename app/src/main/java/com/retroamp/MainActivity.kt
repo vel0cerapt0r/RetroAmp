@@ -968,6 +968,40 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                     EqualizerSettingsStore(context).save()
                 }
             }
+            Canvas(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF080F16))
+                .border(1.dp, Color(0xFF46596B))) {
+                val grid = Color(0xFF304354)
+                for (line in 0..2) {
+                    val y = size.height * line / 2f
+                    drawLine(grid, androidx.compose.ui.geometry.Offset(0f, y),
+                        androidx.compose.ui.geometry.Offset(size.width, y), 1f)
+                }
+                for (line in 0..9) {
+                    val x = size.width * line / 9f
+                    drawLine(grid.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(x, 0f),
+                        androidx.compose.ui.geometry.Offset(x, size.height), 1f)
+                }
+                val points = EqualizerUiMath.curvePositions(gains)
+                for (index in 0 until points.lastIndex) {
+                    val start = androidx.compose.ui.geometry.Offset(
+                        size.width * index / (points.size - 1),
+                        size.height * points[index]
+                    )
+                    val end = androidx.compose.ui.geometry.Offset(
+                        size.width * (index + 1) / (points.size - 1),
+                        size.height * points[index + 1]
+                    )
+                    drawLine(Color(palette.accent), start, end, 2f)
+                }
+                points.forEachIndexed { index, y ->
+                    drawCircle(Color(0xFFE0EAF2),
+                        radius = 2f,
+                        center = androidx.compose.ui.geometry.Offset(
+                            size.width * index / (points.size - 1), size.height * y
+                        )
+                    )
+                }
+            }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Column(Modifier.weight(1.12f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f)) { next ->
