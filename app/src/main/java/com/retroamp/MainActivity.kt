@@ -388,9 +388,28 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun selectCollection(collection: MusicCollection) {
-        tracks = collectionStore.tracks(collection, allTracks)
+        val currentId = audioPlayer.currentMediaId()
+        val currentUri = tracks.firstOrNull { it.id.toString() == currentId }?.uri?.toString()
+            ?: selectedTrack?.uri?.toString()
+        val position = audioPlayer.currentPosition()
+        val wasPlaying = audioPlayer.isPlaying()
+        val nextQueue = collectionStore.tracks(collection, allTracks)
+        val retainedTrack = PlaylistRules.currentTrackInQueue(nextQueue, currentUri) { it.uri.toString() }
+
+        tracks = nextQueue
         persistPlaybackQueue()
-        selectedTrack = null
+        if (retainedTrack != null) {
+            selectedTrack = retainedTrack
+            audioPlayer.replaceQueue(tracks, retainedTrack, position, wasPlaying)
+            playing = wasPlaying
+        } else {
+            audioPlayer.clearQueue()
+            selectedTrack = null
+            playing = false
+            playbackPositionMs = 0L
+            playbackDurationMs = 0L
+            playbackSessionStore.clear()
+        }
         toast("${collection.name}: ${tracks.size} tracks")
     }
 
@@ -422,6 +441,9 @@ class MainActivity : ComponentActivity() {
             audioPlayer.clearQueue()
             selectedTrack = null
             playing = false
+            playbackPositionMs = 0L
+            playbackDurationMs = 0L
+            playbackSessionStore.clear()
         } else if (current?.uri == removed.uri) {
             val next = tracks[index.coerceAtMost(tracks.lastIndex)]
             selectedTrack = next
