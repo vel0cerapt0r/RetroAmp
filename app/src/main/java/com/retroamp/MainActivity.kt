@@ -1419,7 +1419,7 @@ private fun ClassicWindowTabs(
                     )
                     .border(1.dp, if (active) Color(palette.accent) else Color(0xFF536475))
                     .clickable(role = Role.Tab) { onSelect(window) }
-                    .semantics { selected = active }
+                    .semantics { this.selected = active }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
