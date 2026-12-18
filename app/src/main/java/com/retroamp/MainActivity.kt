@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -852,11 +854,17 @@ private fun ClassicPlayerWindow(
                     spriteButtons[4] to onNext
                 )
                 visibleButtons.forEach { (sprite, action) ->
-                    val source = sprite.normalSource
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
+                    val source = if (pressed) sprite.pressedSource else sprite.normalSource
                     Canvas(
                         Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                             .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
-                            .clickable(onClick = action)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = action
+                            )
                     ) {
                         drawImage(
                             image = transportBitmap,
