@@ -16,6 +16,9 @@ internal object EqualizerUiMath {
             .coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
     }
 
+    fun curvePositions(gains: List<Float>): List<Float> =
+        gains.map { 1f - levelFraction(it) }
+
     fun gainAtPosition(positionY: Float, trackHeightPx: Float): Float {
         if (trackHeightPx <= 0f || !trackHeightPx.isFinite() || !positionY.isFinite()) return 0f
         return (MAX_GAIN_DB - positionY.coerceIn(0f, trackHeightPx) / trackHeightPx * RANGE_DB)
