@@ -225,6 +225,8 @@ class MainActivity : ComponentActivity() {
                         fileCount = sourceStore.files().size,
                         onTrackSelected = ::playTrack,
                         onPlayPause = ::togglePlayback,
+                        onResumePlayback = ::resumePlayback,
+                        onPausePlayback = ::pausePlayback,
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
                         onStop = ::stopPlayback,
@@ -311,6 +313,18 @@ class MainActivity : ComponentActivity() {
     private fun togglePlayback() {
         audioPlayer.toggle()
         playing = audioPlayer.isPlaying()
+        persistPlaybackSession()
+    }
+
+    private fun resumePlayback() {
+        audioPlayer.resume()
+        playing = audioPlayer.isPlaying()
+        persistPlaybackSession()
+    }
+
+    private fun pausePlayback() {
+        audioPlayer.pause()
+        playing = false
         persistPlaybackSession()
     }
 
@@ -485,6 +499,7 @@ private fun RetroAmpScreen(
     shuffleEnabled: Boolean, repeatEnabled: Boolean,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
+    onResumePlayback: () -> Unit, onPausePlayback: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit, onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit,
     onRescan: () -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
@@ -513,7 +528,7 @@ private fun RetroAmpScreen(
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
-                            onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                            onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
                     }
@@ -527,7 +542,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
@@ -633,7 +648,8 @@ private fun ClassicPlayerWindow(
     modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?, shuffleEnabled: Boolean, repeatEnabled: Boolean,
     equalizerVisible: Boolean, playlistVisible: Boolean,
-    onPlayPause: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit, onBalanceChange: (Float) -> Unit,
+    onPlayPause: () -> Unit, onResumePlayback: () -> Unit, onPausePlayback: () -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit, onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit, onToggleEqualizer: () -> Unit, onTogglePlaylist: () -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
@@ -847,13 +863,15 @@ private fun ClassicPlayerWindow(
             }
             if (transportBitmap != null) {
                 val spriteButtons = WinampTransportSprites.buttons
-                val visibleButtons = listOf(
-                    spriteButtons[0] to onPrevious,
-                    spriteButtons[1] to onPlayPause,
-                    spriteButtons[2] to onPlayPause,
-                    spriteButtons[3] to onStop,
-                    spriteButtons[4] to onNext
-                )
+                val visibleButtons = spriteButtons.zip(WinampTransportActions.buttons).map { (sprite, action) ->
+                    sprite to when (action) {
+                        WinampTransportAction.PREVIOUS -> onPrevious
+                        WinampTransportAction.PLAY -> onResumePlayback
+                        WinampTransportAction.PAUSE -> onPausePlayback
+                        WinampTransportAction.STOP -> onStop
+                        WinampTransportAction.NEXT -> onNext
+                    }
+                }
                 visibleButtons.forEach { (sprite, action) ->
                     val interactionSource = remember { MutableInteractionSource() }
                     val pressed by interactionSource.collectIsPressedAsState()
