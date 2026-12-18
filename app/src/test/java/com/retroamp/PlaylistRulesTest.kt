@@ -17,6 +17,19 @@ class PlaylistRulesTest {
     }
 
     @Test
+    fun currentTrackIsResolvedByUriWhenPresentInNewQueue() {
+        val queue = listOf("uri-a", "uri-b", "uri-c")
+        assertEquals("uri-b", PlaylistRules.currentTrackInQueue(queue, "uri-b") { it })
+    }
+
+    @Test
+    fun currentTrackIsNullWhenNotPresentInNewQueue() {
+        val queue = listOf("uri-a", "uri-b")
+        assertEquals(null, PlaylistRules.currentTrackInQueue(queue, "uri-c") { it })
+        assertEquals(null, PlaylistRules.currentTrackInQueue(queue, null) { it })
+    }
+
+    @Test
     fun removingTrackOnlyRemovesRequestedPosition() {
         val tracks = listOf("one", "two", "three")
         assertEquals(listOf("one", "three"), PlaylistRules.removeTrack(tracks, 1))
