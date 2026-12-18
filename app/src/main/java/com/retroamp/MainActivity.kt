@@ -247,6 +247,7 @@ class MainActivity : ComponentActivity() {
                         onImportSkin = ::openSkinPicker,
                         onCreateCollection = ::createCollection,
                         onSelectCollection = ::selectCollection,
+                        onDeleteCollection = ::deleteCollection,
                         onMoveTrack = ::moveTrack,
                         onRemoveTrack = ::removeTrack
                     )
@@ -409,6 +410,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun deleteCollection(collection: MusicCollection) {
+        if (collectionStore.remove(collection.id)) {
+            collections = collectionStore.all()
+            toast("Playlist deleted")
+        }
+    }
+
     private fun selectCollection(collection: MusicCollection) {
         val currentId = audioPlayer.currentMediaId()
         val currentUri = tracks.firstOrNull { it.id.toString() == currentId }?.uri?.toString()
@@ -510,6 +518,7 @@ private fun RetroAmpScreen(
     onSelectSkin: (String) -> Unit, onCreateSkin: (String, SkinPalette) -> Unit,
     onImportSkin: () -> Unit, onCreateCollection: (String, Boolean) -> Unit,
     onSelectCollection: (MusicCollection) -> Unit,
+    onDeleteCollection: (MusicCollection) -> Unit,
     onMoveTrack: (Int, Int) -> Unit,
     onRemoveTrack: (Int) -> Unit
 ) {
@@ -519,6 +528,7 @@ private fun RetroAmpScreen(
     var showSkins by remember { mutableStateOf(false) }
     var showCreateSkin by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
+    var pendingDeleteCollection by remember { mutableStateOf<MusicCollection?>(null) }
     var createAsLibrary by remember { mutableStateOf(false) }
     val palette = selectedSkin.palette
 
@@ -553,7 +563,7 @@ private fun RetroAmpScreen(
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
-                                onTrackSelected, onSelectCollection, onRescan)
+                                onTrackSelected, onSelectCollection, onDeleteCollection, onRescan)
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
@@ -601,6 +611,17 @@ private fun RetroAmpScreen(
     }
     if (showCreateSkin) CreateSkinDialog(selectedSkin.palette, { showCreateSkin = false }) { name, colors ->
         onCreateSkin(name, colors); showCreateSkin = false
+    }
+    pendingDeleteCollection?.let { collection ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteCollection = null },
+            title = { Text("Delete playlist?") },
+            text = { Text("${collection.name} will be removed. Your music files will not be deleted.") },
+            confirmButton = {
+                TextButton(onClick = { onDeleteCollection(collection); pendingDeleteCollection = null }) { Text("DELETE") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteCollection = null }) { Text("CANCEL") } }
+        )
     }
     if (showCreateCollection) CreateCollectionDialog(createAsLibrary, { showCreateCollection = false }) { name ->
         onCreateCollection(name, createAsLibrary); showCreateCollection = false
@@ -1222,7 +1243,8 @@ private fun ClassicPlaylistWindow(
 private fun ClassicLibraryWindow(
     palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?, collections: List<MusicCollection>,
     folderCount: Int, fileCount: Int, onTrackSelected: (Track) -> Unit,
-    onSelectCollection: (MusicCollection) -> Unit, onRescan: () -> Unit
+    onSelectCollection: (MusicCollection) -> Unit, onDeleteCollection: (MusicCollection) -> Unit,
+    onRescan: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val filteredTracks = remember(tracks, query) {
@@ -1271,6 +1293,13 @@ private fun ClassicLibraryWindow(
                         Text(collection.name, color = Color(0xFFD5E0EA), fontSize = 9.sp,
                             modifier = Modifier.weight(1f), maxLines = 1)
                         Text("${collection.trackUris.size}", color = Color(0xFF9BB1C5), fontSize = 8.sp)
+                        if (!collection.isLibrary) {
+                            TextButton(
+                                onClick = { pendingDeleteCollection = collection },
+                                modifier = Modifier.width(34.dp),
+                                contentPadding = PaddingValues(0.dp)
+                            ) { Text("×", color = Color(0xFFE59A9A), fontSize = 14.sp) }
+                        }
                     }
                 }
                 item {
