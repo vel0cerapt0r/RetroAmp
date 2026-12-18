@@ -1166,8 +1166,18 @@ private fun ClassicPlaylistWindow(
                         val current = track.uri == selectedTrack?.uri
                         Row(Modifier.fillMaxWidth()
                             .background(if (current) Color(0xFF263D52) else if (index % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
-                            .clickable { onTrackSelected(track) }.padding(horizontal = 5.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically) {                            Text(if (current) "▶" else "%02d.".format(index + 1),
+                            .clickable(role = Role.Button) { onTrackSelected(track) }
+                            .semantics {
+                                contentDescription = buildString {
+                                    append(track.title)
+                                    if (track.artist.isNotBlank()) append(", by ${track.artist}")
+                                    append(", ${PlaylistDurationDisplay.format(track.durationMs)}")
+                                    if (current) append(", currently playing")
+                                }
+                            }
+                            .padding(horizontal = 5.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (current) "▶" else "%02d.".format(index + 1),
                                 color = if (current) Color(0xFF8FE5A0) else Color(0xFF8A9BAD),
                                 fontSize = 8.sp, modifier = Modifier.width(28.dp))
                             Text(track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
@@ -1280,7 +1290,16 @@ private fun ClassicLibraryWindow(
                         Modifier.fillMaxWidth()
                             .background(if (current) Color(0xFF29445B) else if (index % 2 == 0)
                                 Color(0xFF0C141D) else Color(0xFF101A25))
-                            .clickable { onTrackSelected(track) }
+                            .clickable(role = Role.Button) { onTrackSelected(track) }
+                            .semantics {
+                                contentDescription = buildString {
+                                    append(track.title)
+                                    if (track.artist.isNotBlank()) append(", by ${track.artist}")
+                                    if (track.album.isNotBlank()) append(", album ${track.album}")
+                                    append(", ${PlaylistDurationDisplay.format(track.durationMs)}")
+                                    if (current) append(", currently playing")
+                                }
+                            }
                             .padding(horizontal = 6.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
