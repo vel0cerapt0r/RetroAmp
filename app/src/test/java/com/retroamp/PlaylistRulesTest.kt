@@ -30,6 +30,19 @@ class PlaylistRulesTest {
     }
 
     @Test
+    fun removingCollectionOnlyRemovesMatchingCustomCollection() {
+        val library = MusicCollection("library", "All music", emptyList(), true)
+        val playlist = MusicCollection("playlist", "Favorites", emptyList(), false)
+        assertEquals(listOf(library), PlaylistRules.removeCollection(listOf(library, playlist), "playlist"))
+    }
+
+    @Test
+    fun removingUnknownCollectionLeavesCollectionsUnchanged() {
+        val collections = listOf(MusicCollection("playlist", "Favorites", emptyList(), false))
+        assertEquals(collections, PlaylistRules.removeCollection(collections, "missing"))
+    }
+
+    @Test
     fun removingTrackOnlyRemovesRequestedPosition() {
         val tracks = listOf("one", "two", "three")
         assertEquals(listOf("one", "three"), PlaylistRules.removeTrack(tracks, 1))
