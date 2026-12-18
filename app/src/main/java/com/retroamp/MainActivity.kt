@@ -1138,11 +1138,17 @@ private fun ClassicLibraryWindow(
     folderCount: Int, fileCount: Int, onTrackSelected: (Track) -> Unit,
     onSelectCollection: (MusicCollection) -> Unit, onRescan: () -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
+    val filteredTracks = remember(tracks, query) {
+        tracks.filter { track -> TrackSearch.matches(query, track.title, track.artist, track.album) }
+    }
     ClassicWindowFrame("MEDIA LIBRARY", palette, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(7.dp)) {
             Text("LOCAL MUSIC", color = Color(palette.accent), fontSize = 10.sp)
             Text(tracks.size.toString() + " tracks  •  " + folderCount + " folders  •  " + fileCount + " files",
                 color = Color(palette.muted), fontSize = 9.sp)
+            TextField(value = query, onValueChange = { query = it }, singleLine = true,
+                label = { Text("Search title, artist or album") }, modifier = Modifier.fillMaxWidth())
             ClassicTool("RESCAN LIBRARY", palette, onRescan)
             Text("PLAYLISTS & LIBRARIES", color = Color(palette.accent), fontSize = 9.sp)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -1155,12 +1161,15 @@ private fun ClassicLibraryWindow(
                         Text(collection.trackUris.size.toString(), color = Color(palette.accent), fontSize = 9.sp)
                     }
                 }
-                item { Text("ALL TRACKS", color = Color(palette.accent), fontSize = 9.sp,
+                item { Text("TRACKS  ${filteredTracks.size}/${tracks.size}", color = Color(palette.accent), fontSize = 9.sp,
                     modifier = Modifier.padding(vertical = 6.dp)) }
-                itemsIndexed(tracks, key = { _, track -> "library-" + track.uri }) { _, track ->
+                itemsIndexed(filteredTracks, key = { _, track -> "library-" + track.uri }) { _, track ->
                     Text(track.title + "  —  " + track.artist, color = Color(palette.text),
                         fontSize = 9.sp, maxLines = 1,
                         modifier = Modifier.fillMaxWidth().clickable { onTrackSelected(track) }.padding(5.dp))
+                }
+                if (filteredTracks.isEmpty()) {
+                    item { Text("NO MATCHING TRACKS", color = Color(palette.muted), fontSize = 9.sp) }
                 }
             }
         }
