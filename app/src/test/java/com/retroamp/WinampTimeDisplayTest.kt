@@ -8,13 +8,13 @@ import org.junit.Test
 class WinampTimeDisplayTest {
     @Test fun elapsedTimeIsSplitIntoFourDigits() {
         val display = WinampTimeDisplay.from(positionMs = 125_000L, durationMs = 300_000L, remaining = false)
-        assertEquals(listOf(2, 0, 5, 0), display.digits)
+        assertEquals(listOf(0, 2, 0, 5), display.digits)
         assertFalse(display.negative)
     }
 
     @Test fun remainingTimeCountsDownAndUsesNegativeSign() {
         val display = WinampTimeDisplay.from(positionMs = 125_000L, durationMs = 300_000L, remaining = true)
-        assertEquals(listOf(2, 5, 5, 0), display.digits)
+        assertEquals(listOf(0, 2, 5, 5), display.digits)
         assertTrue(display.negative)
     }
 
@@ -26,7 +26,7 @@ class WinampTimeDisplayTest {
 
     @Test fun timeIsClampedAtNinetyNineMinutes() {
         val display = WinampTimeDisplay.from(positionMs = 7_200_000L, durationMs = 0L, remaining = false)
-        assertEquals(listOf(9, 9, 0, 0), display.digits)
+        assertEquals(listOf(9, 9, 5, 9), display.digits)
     }
 
     @Test fun negativeAndOverrunPositionsAreNormalized() {
