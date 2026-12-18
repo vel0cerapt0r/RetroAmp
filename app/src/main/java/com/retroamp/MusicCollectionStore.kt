@@ -10,6 +10,14 @@ class MusicCollectionStore(context: Context) {
 
     fun all(): List<MusicCollection> = read()
 
+    fun remove(id: String): Boolean {
+        val current = read()
+        val updated = PlaylistRules.removeCollection(current, id)
+        if (updated.size == current.size) return false
+        save(updated)
+        return true
+    }
+
     fun create(name: String, tracks: List<Track>, isLibrary: Boolean): MusicCollection {
         val collection = PlaylistRules.createCollection(name, tracks, isLibrary)
         save(read() + collection)
