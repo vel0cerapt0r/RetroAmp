@@ -1211,53 +1211,91 @@ private fun ClassicLibraryWindow(
         tracks.filter { track -> TrackSearch.matches(query, track.title, track.artist, track.album) }
     }
     ClassicWindowFrame("MEDIA LIBRARY", palette, Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(7.dp)) {
-            Text("LOCAL MUSIC", color = Color(palette.accent), fontSize = 10.sp)
-            Text(tracks.size.toString() + " tracks  •  " + folderCount + " folders  •  " + fileCount + " files",
-                color = Color(palette.muted), fontSize = 9.sp)
+        Column(Modifier.fillMaxSize().background(Color(0xFF111A24)).padding(6.dp)) {
+            Row(Modifier.fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF304B68), Color(0xFF1B3047))))
+                .border(1.dp, Color(0xFF526D85)).padding(horizontal = 6.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("LOCAL MUSIC DATABASE", color = Color(0xFFE2EAF2), fontSize = 9.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                Spacer(Modifier.weight(1f))
+                Text("${tracks.size} TRACKS", color = Color(0xFFB8D0E6), fontSize = 8.sp)
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("$folderCount FOLDERS", color = Color(0xFF91A5B8), fontSize = 8.sp)
+                Text("$fileCount FILES", color = Color(0xFF91A5B8), fontSize = 8.sp)
+                Text("${filteredTracks.size} MATCHES", color = Color(palette.accent), fontSize = 8.sp)
+            }
             TextField(value = query, onValueChange = { query = it }, singleLine = true,
-                label = { Text("Search title, artist or album") }, modifier = Modifier.fillMaxWidth())
-            ClassicTool("RESCAN LIBRARY", palette, onRescan)
-            Text("PLAYLISTS & LIBRARIES", color = Color(palette.accent), fontSize = 9.sp)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                itemsIndexed(collections, key = { _, item -> item.id }) { _, collection ->
-                    Row(Modifier.fillMaxWidth().background(Color(palette.row))
-                        .clickable { onSelectCollection(collection) }.padding(7.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text((if (collection.isLibrary) "▣ " else "♫ ") + collection.name,
-                            color = Color(palette.text), fontSize = 10.sp)
-                        Text(collection.trackUris.size.toString(), color = Color(palette.accent), fontSize = 9.sp)
+                label = { Text("Search title, artist or album") },
+                modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF40566B)))
+            Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("PLAYLISTS & LIBRARIES", color = Color(palette.accent), fontSize = 8.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                ClassicTool("RESCAN", palette, onRescan)
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()
+                .background(Color(0xFF080D13)).border(1.dp, Color(0xFF344657))) {
+                itemsIndexed(collections, key = { _, item -> item.id }) { index, collection ->
+                    Row(Modifier.fillMaxWidth()
+                        .background(if (index % 2 == 0) Color(0xFF172431) else Color(0xFF101B26))
+                        .clickable { onSelectCollection(collection) }
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (collection.isLibrary) "▣" else "♫",
+                            color = Color(palette.accent), fontSize = 10.sp,
+                            modifier = Modifier.width(20.dp))
+                        Text(collection.name, color = Color(0xFFD5E0EA), fontSize = 9.sp,
+                            modifier = Modifier.weight(1f), maxLines = 1)
+                        Text("${collection.trackUris.size}", color = Color(0xFF9BB1C5), fontSize = 8.sp)
                     }
                 }
-                item { Text("TRACKS  ${filteredTracks.size}/${tracks.size}", color = Color(palette.accent), fontSize = 9.sp,
-                    modifier = Modifier.padding(vertical = 6.dp)) }
-                itemsIndexed(filteredTracks, key = { _, track -> "library-" + track.uri }) { _, track ->
+                item {
+                    Row(Modifier.fillMaxWidth()
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(Color(0xFF304B68), Color(0xFF1B3047))))
+                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("TRACKS", color = Color(0xFFE2EAF2), fontSize = 8.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text("${filteredTracks.size} / ${tracks.size}", color = Color(0xFFB8D0E6), fontSize = 8.sp)
+                    }
+                }
+                itemsIndexed(filteredTracks, key = { _, track -> "library-" + track.uri }) { index, track ->
                     val current = track.uri == selectedTrack?.uri
                     Row(
                         Modifier.fillMaxWidth()
-                            .background(if (current) Color(palette.display) else Color(palette.row))
+                            .background(if (current) Color(0xFF29445B) else if (index % 2 == 0)
+                                Color(0xFF0C141D) else Color(0xFF101A25))
                             .clickable { onTrackSelected(track) }
                             .padding(horizontal = 6.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (current) "▶" else "♫",
-                            color = Color(if (current) palette.accent else palette.muted),
-                            fontSize = 9.sp, modifier = Modifier.width(20.dp))
+                        Text(if (current) "▶" else "%02d".format(index + 1),
+                            color = Color(if (current) 0xFF8FE5A0 else 0xFF8297AA),
+                            fontSize = 8.sp, modifier = Modifier.width(23.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(track.title, color = Color(if (current) palette.displayText else palette.text),
+                            Text(track.title, color = Color(if (current) 0xFFE3F4E7 else 0xFFD0DCE7),
                                 fontSize = 9.sp, maxLines = 1)
                             if (track.artist.isNotBlank()) {
-                                Text(track.artist, color = Color(if (current) palette.displayText else palette.muted),
+                                Text(track.artist, color = Color(if (current) 0xFFB9DCC0 else 0xFF8294A6),
                                     fontSize = 7.sp, maxLines = 1)
                             }
                         }
                         val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                         Text("%d:%02d".format(seconds / 60L, seconds % 60L),
-                            color = Color(if (current) palette.displayText else palette.muted), fontSize = 8.sp)
+                            color = Color(0xFF9AAABD), fontSize = 8.sp)
                     }
                 }
                 if (filteredTracks.isEmpty()) {
-                    item { Text("NO MATCHING TRACKS", color = Color(palette.muted), fontSize = 9.sp) }
+                    item { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        Text("NO MATCHING TRACKS", color = Color(0xFF8294A6), fontSize = 9.sp)
+                    } }
                 }
             }
         }
