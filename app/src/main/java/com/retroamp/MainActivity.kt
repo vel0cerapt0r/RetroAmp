@@ -918,8 +918,10 @@ private fun ClassicPlayerWindow(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("00:00", color = Color(palette.accent), fontSize = 10.sp)
-                Text("STEREO  •  44 kHz", color = Color(palette.muted), fontSize = 8.sp)
-                Text("128 kbps", color = Color(palette.accent), fontSize = 9.sp)
+                Text(if (shuffleEnabled) "SHUFFLE" else "IN ORDER",
+                    color = Color(palette.muted), fontSize = 8.sp)
+                Text(if (repeatEnabled) "REPEAT ON" else "REPEAT OFF",
+                    color = Color(palette.accent), fontSize = 8.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically) {
