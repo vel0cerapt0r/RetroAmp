@@ -213,6 +213,7 @@ class MainActivity : ComponentActivity() {
                         shuffleEnabled = shuffleEnabled,
                         repeatEnabled = repeatEnabled,
                         playbackTimeSeconds = playbackPositionMs / 1000L,
+                        playbackDurationSeconds = playbackDurationMs / 1000L,
                         volumeLevel = playbackVolume,
                         positionProgress = if (playbackDurationMs > 0L) (playbackPositionMs.toFloat() / playbackDurationMs).coerceIn(0f, 1f) else 0f,
                         collections = collections,
@@ -453,7 +454,7 @@ private fun RetroAmpScreen(
     tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
-    volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long,
+    volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
     shuffleEnabled: Boolean, repeatEnabled: Boolean,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
@@ -485,7 +486,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
@@ -500,7 +501,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
@@ -619,12 +620,13 @@ private fun ClassicPlayerWindow(
     val equalizerToggleBitmap = remember(equalizerToggleSkinArtwork) { equalizerToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val playlistToggleBitmap = remember(playlistToggleSkinArtwork) { playlistToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     val spectrumLevels = PlaybackSpectrum.levels()
+    var remainingTime by remember { mutableStateOf(false) }
     var waveformMode by remember { mutableStateOf(false) }
     val waveformPoints = PlaybackSpectrum.waveform()
     if (skinBitmap != null) {
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
-            Image(bitmap = skinBitmap, contentDescription = "Original Winamp main.bmp skin", modifier = Modifier.fillMaxSize())
+            Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize())
             Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
                 maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 modifier = Modifier.offset(x = 8.dp, y = 5.dp))
@@ -665,10 +667,12 @@ private fun ClassicPlayerWindow(
             }
             if (numbersBitmap != null) {
                 val time = WinampMainSprites.time
-                val totalSeconds = playbackTimeSeconds.coerceAtLeast(0L)
-                val minutes = (totalSeconds / 60L).coerceAtMost(99L).toInt()
-                val seconds = (totalSeconds % 60L).toInt()
-                val digits = listOf(minutes / 10, minutes % 10, seconds / 10, seconds % 10)
+                val timeDisplay = WinampTimeDisplay.from(
+                    positionMs = playbackTimeSeconds * 1_000L,
+                    durationMs = playbackDurationSeconds * 1_000L,
+                    remaining = remainingTime
+                )
+                val digits = timeDisplay.digits
                 digits.forEachIndexed { index, digit ->
                     val target = time.targets[index]
                     val source = time.digitSource(digit)
@@ -679,6 +683,17 @@ private fun ClassicPlayerWindow(
                         drawImage(numbersBitmap, srcOffset = IntOffset(source.x, source.y),
                             srcSize = IntSize(source.width, source.height),
                             dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    }
+                }
+                Box(
+                    Modifier.offset(x = scale * 35f, y = scale * 24f)
+                        .size(width = scale * 68f, height = scale * 18f)
+                        .clickable { remainingTime = !remainingTime },
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (timeDisplay.negative) {
+                        Text("−", color = Color(0xFF00FF00), fontSize = 8.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                     }
                 }
             }
