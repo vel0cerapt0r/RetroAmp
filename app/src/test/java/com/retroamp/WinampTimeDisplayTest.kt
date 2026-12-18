@@ -6,6 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WinampTimeDisplayTest {
+    @Test fun formattedTimeUsesMinuteAndSecondSeparator() {
+        val display = WinampTimeDisplay.from(positionMs = 125_000L, durationMs = 300_000L, remaining = false)
+        assertEquals("02:05", display.text)
+    }
+
+    @Test fun formattedRemainingTimeIncludesNegativePrefix() {
+        val display = WinampTimeDisplay.from(positionMs = 125_000L, durationMs = 300_000L, remaining = true)
+        assertEquals("-02:55", display.label)
+    }
+
     @Test fun elapsedTimeIsSplitIntoFourDigits() {
         val display = WinampTimeDisplay.from(positionMs = 125_000L, durationMs = 300_000L, remaining = false)
         assertEquals(listOf(0, 2, 0, 5), display.digits)
