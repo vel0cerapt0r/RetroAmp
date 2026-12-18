@@ -917,7 +917,15 @@ private fun ClassicPlayerWindow(
                 Text(if (playing) "▶" else "■", color = Color(palette.displayText), fontSize = 15.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("00:00", color = Color(palette.accent), fontSize = 10.sp)
+                Text(
+                    WinampTimeDisplay.from(
+                        positionMs = playbackTimeSeconds * 1_000L,
+                        durationMs = playbackDurationSeconds * 1_000L,
+                        remaining = false
+                    ).text,
+                    color = Color(palette.accent), fontSize = 10.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )
                 Text(if (shuffleEnabled) "SHUFFLE" else "IN ORDER",
                     color = Color(palette.muted), fontSize = 8.sp)
                 Text(if (repeatEnabled) "REPEAT ON" else "REPEAT OFF",
