@@ -1273,7 +1273,7 @@ private fun PlaylistRowButton(
                     listOf(Color(0xFF34495D), Color(0xFF172635))
                 )
             )
-            .border(1.dp, Color(if (enabled) palette.muted else 0xFF293541))
+            .border(1.dp, if (enabled) Color(palette.muted) else Color(0xFF293541))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
