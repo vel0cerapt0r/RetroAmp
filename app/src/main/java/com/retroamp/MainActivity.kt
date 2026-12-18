@@ -68,6 +68,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
@@ -1387,7 +1390,8 @@ private fun ClassicWindowTabs(
                         )
                     )
                     .border(1.dp, if (active) Color(palette.accent) else Color(0xFF536475))
-                    .clickable { onSelect(window) }
+                    .clickable(role = Role.Tab) { onSelect(window) }
+                    .semantics { selected = active }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
