@@ -1278,17 +1278,17 @@ private fun PlaylistRowButton(
         else -> Color(0xFFD8E5F0)
     }
     Box(
-        Modifier.size(width = 19.dp, height = 17.dp)
+        Modifier.size(width = 23.dp, height = 20.dp)
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF34495D), Color(0xFF172635))
+                    listOf(Color(0xFF405A70), Color(0xFF172635))
                 )
             )
             .border(1.dp, if (enabled) Color(palette.muted) else Color(0xFF293541))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = foreground, fontSize = 8.sp,
+        Text(label, color = foreground, fontSize = 9.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
