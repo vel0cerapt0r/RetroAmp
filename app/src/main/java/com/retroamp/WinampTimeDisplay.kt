@@ -4,6 +4,11 @@ data class WinampTimeDisplay(
     val digits: List<Int>,
     val negative: Boolean
 ) {
+    val text: String
+        get() = digits.take(2).joinToString("") + ":" + digits.drop(2).joinToString("")
+
+    val label: String
+        get() = if (negative) "-$text" else text
     companion object {
         fun from(positionMs: Long, durationMs: Long, remaining: Boolean): WinampTimeDisplay {
             val positionSeconds = (positionMs.coerceAtLeast(0L) / 1_000L)
