@@ -105,6 +105,8 @@ class AudioPlayer(
         }
     }
 
+    fun resume() = withController { it.play() }
+
     fun pause() = withController { it.pause() }
 
     fun stop() = withController {
