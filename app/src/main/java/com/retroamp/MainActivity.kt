@@ -31,6 +31,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -563,7 +564,7 @@ private fun RetroAmpScreen(
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
-                                onTrackSelected, onSelectCollection, onDeleteCollection, onRescan)
+                                onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, onRescan)
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
