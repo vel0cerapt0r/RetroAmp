@@ -969,6 +969,10 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                     EqualizerSettings.enabled = enabled
                     EqualizerSettingsStore(context).save()
                 }
+                Text(if (enabled) "DSP ACTIVE" else "BYPASSED",
+                    color = Color(if (enabled) 0xFF91D6A0 else 0xFF8997A5),
+                    fontSize = 7.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 Text("PREAMP", color = Color(0xFFAAB9C8), fontSize = 7.sp)
                 Text("%+.1f dB".format(preampDb), color = Color(0xFFE0E8F0), fontSize = 7.sp)
@@ -1002,10 +1006,10 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
                         size.width * (index + 1) / (points.size - 1),
                         size.height * points[index + 1]
                     )
-                    drawLine(Color(palette.accent), start, end, 2f)
+                    drawLine(Color(palette.accent).copy(alpha = if (enabled) 1f else 0.35f), start, end, 2f)
                 }
                 points.forEachIndexed { index, y ->
-                    drawCircle(Color(0xFFE0EAF2),
+                    drawCircle(Color(0xFFE0EAF2).copy(alpha = if (enabled) 1f else 0.4f),
                         radius = 2f,
                         center = androidx.compose.ui.geometry.Offset(
                             size.width * index / (points.size - 1), size.height * y
