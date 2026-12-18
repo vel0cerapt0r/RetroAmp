@@ -23,6 +23,10 @@ class PlaybackSessionStore(context: Context) {
         wasPlaying = preferences.getBoolean(KEY_PLAYING, false)
     ).normalized()
 
+    fun clear() {
+        preferences.edit().remove(KEY_URI).remove(KEY_POSITION).remove(KEY_PLAYING).apply()
+    }
+
     fun save(snapshot: PlaybackSessionSnapshot) {
         val safe = snapshot.normalized()
         preferences.edit()
