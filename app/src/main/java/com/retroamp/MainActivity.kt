@@ -1117,6 +1117,7 @@ private fun ClassicPlaylistWindow(
 ) {
     val playlistState = rememberLazyListState()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
+    val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
     LaunchedEffect(selectedTrack?.uri, tracks) {
         if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
     }
@@ -1177,7 +1178,7 @@ private fun ClassicPlaylistWindow(
                 ClassicTool("SAVE", palette, onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${tracks.size} TRACKS", color = Color(0xFF8398AC), fontSize = 7.sp)
+                Text("${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
                 Text(if (playingIndex >= 0) "▶ PLAYING ${playingIndex + 1}/${tracks.size}" else "STOPPED",
                     color = Color(0xFF91CBA0), fontSize = 7.sp)
             }
