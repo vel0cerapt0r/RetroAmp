@@ -18,6 +18,9 @@ object PlaylistRules {
         return existing + incoming.filter { known.add(it.uri.toString()) }
     }
 
+    fun <T> currentTrackInQueue(queue: List<T>, currentUri: String?, uriOf: (T) -> String): T? =
+        currentUri?.let { uri -> queue.firstOrNull { uriOf(it) == uri } }
+
     fun <T> moveTrack(tracks: List<T>, fromIndex: Int, toIndex: Int): List<T> {
         if (fromIndex !in tracks.indices || toIndex !in tracks.indices || fromIndex == toIndex) return tracks
         return tracks.toMutableList().also { moved ->
