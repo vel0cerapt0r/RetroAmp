@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
@@ -1330,7 +1331,15 @@ private fun PlaylistRowButton(
                 )
             )
             .border(1.dp, if (enabled) Color(palette.muted) else Color(0xFF293541))
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = when (label) {
+                    "▲" -> "Move track up"
+                    "▼" -> "Move track down"
+                    "×" -> "Remove track"
+                    else -> label
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = foreground, fontSize = 9.sp,
