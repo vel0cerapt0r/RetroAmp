@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -651,7 +652,8 @@ private fun ClassicPlayerWindow(
             Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize())
             Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
                 maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                modifier = Modifier.offset(x = 8.dp, y = 5.dp))
+                modifier = Modifier.offset(x = 8.dp, y = 5.dp).fillMaxWidth()
+                    .padding(end = 16.dp).basicMarquee(iterations = Int.MAX_VALUE))
             Canvas(
                 Modifier.offset(x = scale * 24f, y = scale * 35f)
                     .size(width = scale * 78f, height = scale * 15f)
