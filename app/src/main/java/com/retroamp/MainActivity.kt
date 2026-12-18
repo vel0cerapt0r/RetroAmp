@@ -1158,13 +1158,16 @@ private fun ClassicPlaylistWindow(
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
                                 color = Color(0xFF9AAABD), fontSize = 8.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("↑", color = Color(0xFF9DB4C8), fontSize = 10.sp,
-                                    modifier = Modifier.clickable { if (index > 0) onMoveTrack(index, index - 1) })
-                                Text("↓", color = Color(0xFF9DB4C8), fontSize = 10.sp,
-                                    modifier = Modifier.clickable { if (index < tracks.lastIndex) onMoveTrack(index, index + 1) })
-                                Text("×", color = Color(0xFFE29A9A), fontSize = 11.sp,
-                                    modifier = Modifier.clickable { onRemoveTrack(index) })
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                PlaylistRowButton("▲", enabled = index > 0, palette = palette) {
+                                    onMoveTrack(index, index - 1)
+                                }
+                                PlaylistRowButton("▼", enabled = index < tracks.lastIndex, palette = palette) {
+                                    onMoveTrack(index, index + 1)
+                                }
+                                PlaylistRowButton("×", enabled = true, destructive = true, palette = palette) {
+                                    onRemoveTrack(index)
+                                }
                             }
                         }
                     }
@@ -1247,6 +1250,35 @@ private fun ClassicLibraryWindow(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlaylistRowButton(
+    label: String,
+    enabled: Boolean,
+    palette: SkinPalette,
+    destructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    val foreground = when {
+        !enabled -> Color(0xFF536171)
+        destructive -> Color(0xFFFFB0A8)
+        else -> Color(0xFFD8E5F0)
+    }
+    Box(
+        Modifier.size(width = 19.dp, height = 17.dp)
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF34495D), Color(0xFF172635))
+                )
+            )
+            .border(1.dp, Color(if (enabled) palette.muted else 0xFF293541))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = foreground, fontSize = 8.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
 
