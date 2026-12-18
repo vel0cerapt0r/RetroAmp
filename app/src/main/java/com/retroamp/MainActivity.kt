@@ -1296,7 +1296,7 @@ private fun ClassicLibraryWindow(
                         Text("${collection.trackUris.size}", color = Color(0xFF9BB1C5), fontSize = 8.sp)
                         if (!collection.isLibrary) {
                             TextButton(
-                                onClick = { pendingDeleteCollection = collection },
+                                onClick = { onDeleteCollection(collection) },
                                 modifier = Modifier.width(34.dp),
                                 contentPadding = PaddingValues(0.dp)
                             ) { Text("×", color = Color(0xFFE59A9A), fontSize = 14.sp) }
