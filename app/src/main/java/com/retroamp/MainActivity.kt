@@ -1306,18 +1306,43 @@ private fun ClassicWindowTabs(
     palette: SkinPalette, selected: RetroAmpWindow, onSelect: (RetroAmpWindow) -> Unit,
     onCreateLibrary: () -> Unit
 ) {
-    Row(Modifier.fillMaxWidth().background(Color(palette.panel)).border(1.dp, Color(palette.muted)).padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        listOf(RetroAmpWindow.MAIN to "MAIN", RetroAmpWindow.EQUALIZER to "EQ",
-            RetroAmpWindow.PLAYLIST to "PLAYLIST", RetroAmpWindow.LIBRARY to "LIBRARY")
-            .forEach { (window, label) ->
-                Box(Modifier.weight(1f).background(
-                    if (selected == window) Color(palette.display) else Color(palette.row)
-                ).clickable { onSelect(window) }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(label, color = Color(if (selected == window) palette.displayText else palette.text),
-                        fontSize = 9.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                }
+    Row(
+        Modifier.fillMaxWidth()
+            .background(Color(0xFF111A24))
+            .border(1.dp, Color(palette.muted))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        listOf(
+            RetroAmpWindow.MAIN to "MAIN",
+            RetroAmpWindow.EQUALIZER to "EQ",
+            RetroAmpWindow.PLAYLIST to "PLAYLIST",
+            RetroAmpWindow.LIBRARY to "LIBRARY"
+        ).forEach { (window, label) ->
+            val active = selected == window
+            Box(
+                Modifier.weight(1f)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            if (active) listOf(Color(0xFF42617D), Color(0xFF20364B))
+                            else listOf(Color(0xFF344657), Color(0xFF1A2937))
+                        )
+                    )
+                    .border(1.dp, if (active) Color(palette.accent) else Color(0xFF536475))
+                    .clickable { onSelect(window) }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    color = Color(if (active) 0xFFFFFFFF.toInt() else palette.text),
+                    fontSize = 9.sp,
+                    fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold
+                        else androidx.compose.ui.text.font.FontWeight.Normal,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )
             }
+        }
     }
 }
 
