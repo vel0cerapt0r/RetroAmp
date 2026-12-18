@@ -199,6 +199,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(selectedSkin.palette.background)) {
                     RetroAmpScreen(
                         tracks = tracks,
+                        libraryTracks = allTracks,
                         selectedTrack = selectedTrack,
                         playing = playing,
                         skins = skins,
@@ -476,7 +477,7 @@ private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
 
 @Composable
 private fun RetroAmpScreen(
-    tracks: List<Track>, selectedTrack: Track?, playing: Boolean,
+    tracks: List<Track>, libraryTracks: List<Track>, selectedTrack: Track?, playing: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
     volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
@@ -532,7 +533,7 @@ private fun RetroAmpScreen(
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
-                            ClassicLibraryWindow(palette, tracks, collections, folderCount, fileCount,
+                            ClassicLibraryWindow(palette, libraryTracks, collections, folderCount, fileCount,
                                 onTrackSelected, onSelectCollection, onRescan)
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
