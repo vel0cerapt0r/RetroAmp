@@ -548,7 +548,7 @@ private fun RetroAmpScreen(
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
-                            ClassicLibraryWindow(palette, libraryTracks, collections, folderCount, fileCount,
+                            ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
                                 onTrackSelected, onSelectCollection, onRescan)
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
@@ -1153,7 +1153,7 @@ private fun ClassicPlaylistWindow(
 
 @Composable
 private fun ClassicLibraryWindow(
-    palette: SkinPalette, tracks: List<Track>, collections: List<MusicCollection>,
+    palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?, collections: List<MusicCollection>,
     folderCount: Int, fileCount: Int, onTrackSelected: (Track) -> Unit,
     onSelectCollection: (MusicCollection) -> Unit, onRescan: () -> Unit
 ) {
@@ -1183,9 +1183,29 @@ private fun ClassicLibraryWindow(
                 item { Text("TRACKS  ${filteredTracks.size}/${tracks.size}", color = Color(palette.accent), fontSize = 9.sp,
                     modifier = Modifier.padding(vertical = 6.dp)) }
                 itemsIndexed(filteredTracks, key = { _, track -> "library-" + track.uri }) { _, track ->
-                    Text(track.title + "  —  " + track.artist, color = Color(palette.text),
-                        fontSize = 9.sp, maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().clickable { onTrackSelected(track) }.padding(5.dp))
+                    val current = track.uri == selectedTrack?.uri
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(if (current) Color(palette.display) else Color(palette.row))
+                            .clickable { onTrackSelected(track) }
+                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(if (current) "▶" else "♫",
+                            color = Color(if (current) palette.accent else palette.muted),
+                            fontSize = 9.sp, modifier = Modifier.width(20.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, color = Color(if (current) palette.displayText else palette.text),
+                                fontSize = 9.sp, maxLines = 1)
+                            if (track.artist.isNotBlank()) {
+                                Text(track.artist, color = Color(if (current) palette.displayText else palette.muted),
+                                    fontSize = 7.sp, maxLines = 1)
+                            }
+                        }
+                        val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
+                        Text("%d:%02d".format(seconds / 60L, seconds % 60L),
+                            color = Color(if (current) palette.displayText else palette.muted), fontSize = 8.sp)
+                    }
                 }
                 if (filteredTracks.isEmpty()) {
                     item { Text("NO MATCHING TRACKS", color = Color(palette.muted), fontSize = 9.sp) }
