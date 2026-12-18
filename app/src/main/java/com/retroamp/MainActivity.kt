@@ -1099,7 +1099,8 @@ private fun ClassicPlaylistWindow(
                                 fontSize = 8.sp, modifier = Modifier.width(28.dp))
                             Text(track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
                                 color = if (current) Color(0xFFE3F4E7) else Color(0xFFD0DCE7),
-                                fontSize = 8.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                fontSize = 8.sp, maxLines = 1,
+                                modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE))
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
                                 color = Color(0xFF9AAABD), fontSize = 8.sp)
