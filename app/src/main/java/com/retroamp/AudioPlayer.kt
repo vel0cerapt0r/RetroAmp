@@ -79,8 +79,14 @@ class AudioPlayer(
                 .build()
         }
         withController {
+            val modes = PlaybackQueueRules.modeSnapshot(
+                shuffleEnabled = it.shuffleModeEnabled,
+                repeatAll = it.repeatMode == Player.REPEAT_MODE_ALL
+            )
             it.setMediaItems(items, startIndex, positionMs.coerceAtLeast(0L))
             it.prepare()
+            it.shuffleModeEnabled = modes.shuffleEnabled
+            it.repeatMode = if (modes.repeatAll) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
             if (resumePlayback) it.play() else it.pause()
         }
     }
