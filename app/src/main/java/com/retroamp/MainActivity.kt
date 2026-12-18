@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var collectionStore: MusicCollectionStore
     private lateinit var playbackSettingsStore: PlaybackSettingsStore
     private lateinit var playbackSessionStore: PlaybackSessionStore
+    private lateinit var playlistQueueStore: PlaylistQueueStore
     private var sessionRestoreAttempted = false
     private var lastSessionSaveElapsed = 0L
 
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
         EqualizerSettingsStore(this).load()
         playbackSettingsStore = PlaybackSettingsStore(this)
         playbackSessionStore = PlaybackSessionStore(this)
+        playlistQueueStore = PlaylistQueueStore(this)
         val savedPlayback = playbackSettingsStore.load()
         playbackVolume = savedPlayback.volume
         playbackBalance = savedPlayback.balance
@@ -243,6 +245,10 @@ class MainActivity : ComponentActivity() {
         requestMusicPermission()
     }
 
+    private fun persistPlaybackQueue() {
+        playlistQueueStore.save(tracks)
+    }
+
     private fun persistPlaybackSettings() {
         playbackSettingsStore.save(PlaybackSettings(playbackVolume, playbackBalance, shuffleEnabled, repeatEnabled))
     }
@@ -263,7 +269,8 @@ class MainActivity : ComponentActivity() {
 
     private fun loadMusic() {
         allTracks = musicLibrary.loadTracks(sourceStore.folders(), sourceStore.files())
-        tracks = allTracks
+        val savedQueue = playlistQueueStore.load()
+        tracks = savedQueue?.trackUris?.mapNotNull { uri -> allTracks.firstOrNull { it.uri.toString() == uri } } ?: allTracks
         collections = collectionStore.all()
         restorePlaybackSessionIfAvailable()
     }
@@ -292,6 +299,7 @@ class MainActivity : ComponentActivity() {
         selectedTrack = track
         audioPlayer.play(tracks, track)
         playing = true
+        persistPlaybackQueue()
         persistPlaybackSession()
     }
 
@@ -380,6 +388,7 @@ class MainActivity : ComponentActivity() {
 
     private fun selectCollection(collection: MusicCollection) {
         tracks = collectionStore.tracks(collection, allTracks)
+        persistPlaybackQueue()
         selectedTrack = null
         toast("${collection.name}: ${tracks.size} tracks")
     }
@@ -391,6 +400,7 @@ class MainActivity : ComponentActivity() {
         val position = audioPlayer.currentPosition()
         val wasPlaying = audioPlayer.isPlaying()
         tracks = PlaylistRules.moveTrack(tracks, fromIndex, toIndex)
+        persistPlaybackQueue()
         if (current != null && tracks.any { it.uri == current.uri }) {
             audioPlayer.replaceQueue(tracks, current, position, wasPlaying)
             selectedTrack = current
@@ -405,6 +415,7 @@ class MainActivity : ComponentActivity() {
         val position = audioPlayer.currentPosition()
         val wasPlaying = audioPlayer.isPlaying()
         tracks = PlaylistRules.removeTrack(tracks, index)
+        persistPlaybackQueue()
 
         if (tracks.isEmpty()) {
             audioPlayer.clearQueue()
