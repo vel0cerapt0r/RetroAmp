@@ -1295,10 +1295,26 @@ private fun PlaylistRowButton(
 
 @Composable
 private fun ClassicTool(label: String, palette: SkinPalette, onClick: () -> Unit) {
-    Text(label, color = Color(palette.accent), fontSize = 8.sp,
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-        modifier = Modifier.clickable(onClick = onClick).border(1.dp, Color(palette.muted).copy(alpha = .8f))
-            .padding(horizontal = 5.dp, vertical = 4.dp))
+    Box(
+        Modifier
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF354B60), Color(0xFF172635))
+                )
+            )
+            .border(1.dp, Color(palette.muted).copy(alpha = .85f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = Color(palette.accent),
+            fontSize = 8.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+        )
+    }
 }
 
 @Composable
