@@ -921,10 +921,11 @@ private fun ClassicPlayerWindow(
                     WinampTimeDisplay.from(
                         positionMs = playbackTimeSeconds * 1_000L,
                         durationMs = playbackDurationSeconds * 1_000L,
-                        remaining = false
-                    ).text,
+                        remaining = remainingTime
+                    ).label,
                     color = Color(palette.accent), fontSize = 10.sp,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    modifier = Modifier.clickable { remainingTime = !remainingTime }
                 )
                 Text(if (shuffleEnabled) "SHUFFLE" else "IN ORDER",
                     color = Color(palette.muted), fontSize = 8.sp)
