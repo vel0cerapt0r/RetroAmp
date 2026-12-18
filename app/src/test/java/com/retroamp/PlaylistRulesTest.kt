@@ -37,6 +37,12 @@ class PlaylistRulesTest {
     }
 
     @Test
+    fun removingLibraryCollectionIsIgnored() {
+        val library = MusicCollection("library", "All music", emptyList(), true)
+        assertEquals(listOf(library), PlaylistRules.removeCollection(listOf(library), "library"))
+    }
+
+    @Test
     fun removingUnknownCollectionLeavesCollectionsUnchanged() {
         val collections = listOf(MusicCollection("playlist", "Favorites", emptyList(), false))
         assertEquals(collections, PlaylistRules.removeCollection(collections, "missing"))
