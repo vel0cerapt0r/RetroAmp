@@ -948,10 +948,16 @@ private fun ClassicPlayerWindow(
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
             Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize())
-            Text(selectedTrack?.title ?: "WINAMP", color = Color(0xFFB8F4FF), fontSize = 10.sp,
-                maxLines = 1, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                modifier = Modifier.offset(x = 8.dp, y = 5.dp).fillMaxWidth()
-                    .padding(end = 16.dp).basicMarquee(iterations = Int.MAX_VALUE))
+            Text(selectedTrack?.title ?: "RETROAMP", color = Color(0xFF35F05A), fontSize = 9.sp,
+                maxLines = 1, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                modifier = Modifier.offset(x = scale * 108f, y = scale * 5f)
+                    .width(scale * 155f).basicMarquee(iterations = Int.MAX_VALUE))
+            Text(selectedTrack?.artist?.takeIf { it.isNotBlank() } ?: "CLASSIC AUDIO PLAYER",
+                color = Color(0xFFB8C7D6), fontSize = 7.sp, maxLines = 1,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                modifier = Modifier.offset(x = scale * 108f, y = scale * 19f)
+                    .width(scale * 155f))
             Canvas(
                 Modifier.offset(x = scale * 24f, y = scale * 35f)
                     .size(width = scale * 78f, height = scale * 15f)
