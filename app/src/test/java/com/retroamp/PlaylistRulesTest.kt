@@ -227,4 +227,29 @@ class PlaylistRulesTest {
         assertEquals(emptyList<String>(), PlaylistRules.filterTracks(tracks, "missing") { it })
     }
 
+
+    @Test
+    fun selectAllVisibleAddsOnlyVisibleUrisAndKeepsHiddenSelection() {
+        assertEquals(
+            listOf("hidden", "a", "b"),
+            PlaylistRules.toggleSelectAll(listOf("hidden"), listOf("a", "b"))
+        )
+    }
+
+    @Test
+    fun selectAllVisibleClearsOnlyVisibleUrisWhenTheyAreAlreadySelected() {
+        assertEquals(
+            listOf("hidden"),
+            PlaylistRules.toggleSelectAll(listOf("hidden", "a", "b"), listOf("a", "b"))
+        )
+    }
+
+    @Test
+    fun selectAllVisibleIgnoresDuplicateVisibleUris() {
+        assertEquals(
+            listOf("a", "b"),
+            PlaylistRules.toggleSelectAll(emptyList(), listOf("a", "b", "a"))
+        )
+    }
+
 }
