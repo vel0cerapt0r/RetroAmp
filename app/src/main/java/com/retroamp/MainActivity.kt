@@ -682,8 +682,8 @@ private fun ClassicWindowFrame(
         .padding(2.dp).background(Color(0xFF111820)).border(1.dp, Color(0xFF05080B))) {
         Box(Modifier.fillMaxWidth().height(20.dp)) {
             if (titleArtwork != null) Image(titleArtwork, contentDescription = null,
-                modifier = Modifier.align(Alignment.Center).size(100.dp, 20.dp), contentScale = ContentScale.FillBounds)
-            Row(Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            if (titleArtwork == null) Row(Modifier.fillMaxSize()
             .background(if (titleArtwork == null) androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(0xFF526D8A), Color(0xFF263D58), Color(0xFF17283B))) else androidx.compose.ui.graphics.SolidColor(Color.Transparent))
             .border(1.dp, Color(0xFF7890A8)).padding(start = 5.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
@@ -704,6 +704,57 @@ private fun ClassicWindowFrame(
     }
 }
 
+
+private fun decodeClassicPlaylistHeader(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val regions = listOf(
+        ClassicSkinRegions.playlistTopLeftActive,
+        ClassicSkinRegions.playlistTitlebar,
+        ClassicSkinRegions.playlistTopFillerActive,
+        ClassicSkinRegions.playlistTopRightActive
+    )
+    if (regions.any { !it.fits(source.width, source.height) }) {
+        source.recycle()
+        return null
+    }
+    val header = android.graphics.Bitmap.createBitmap(
+        ClassicSkinRegions.playlistHeaderWidth,
+        ClassicSkinRegions.playlistHeaderHeight,
+        android.graphics.Bitmap.Config.ARGB_8888
+    )
+    val canvas = android.graphics.Canvas(header)
+    fun drawRegion(region: ClassicSkinRegion, destinationX: Int) {
+        val sourceRect = android.graphics.Rect(region.x, region.y, region.x + region.width, region.y + region.height)
+        val destinationRect = android.graphics.Rect(
+            destinationX, 0, destinationX + region.width, ClassicSkinRegions.playlistHeaderHeight
+        )
+        canvas.drawBitmap(source, sourceRect, destinationRect, null)
+    }
+    fun tileFiller(startX: Int, endX: Int) {
+        val region = ClassicSkinRegions.playlistTopFillerActive
+        var x = startX
+        while (x < endX) {
+            canvas.save()
+            canvas.clipRect(x, 0, endX, ClassicSkinRegions.playlistHeaderHeight)
+            drawRegion(region, x)
+            canvas.restore()
+            x += region.width
+        }
+    }
+    drawRegion(ClassicSkinRegions.playlistTopLeftActive, 0)
+    tileFiller(25, ClassicSkinRegions.playlistTitlebarDisplayX)
+    drawRegion(ClassicSkinRegions.playlistTitlebar, ClassicSkinRegions.playlistTitlebarDisplayX)
+    tileFiller(
+        ClassicSkinRegions.playlistTitlebarDisplayX + ClassicSkinRegions.playlistTitlebar.width,
+        ClassicSkinRegions.playlistHeaderWidth - ClassicSkinRegions.playlistTopRightActive.width
+    )
+    drawRegion(
+        ClassicSkinRegions.playlistTopRightActive,
+        ClassicSkinRegions.playlistHeaderWidth - ClassicSkinRegions.playlistTopRightActive.width
+    )
+    source.recycle()
+    return header.asImageBitmap()
+}
 
 private fun decodeClassicSkinRegion(
     bytes: ByteArray,
@@ -1207,7 +1258,7 @@ private fun ClassicPlaylistWindow(
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
     artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
-    val titleArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistTitlebar) } }
+    val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val playlistState = rememberLazyListState()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
