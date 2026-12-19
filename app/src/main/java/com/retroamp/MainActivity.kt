@@ -1552,6 +1552,11 @@ private fun ClassicPlaylistWindow(
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, onClick = onAddFiles)
+                ClassicTool(
+                    "REM", palette, iconArtwork = removeButtonArtwork,
+                    enabled = playingIndex >= 0,
+                    onClick = { if (playingIndex >= 0) onRemoveTrack(playingIndex) }
+                )
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
                 Spacer(Modifier.weight(1f))
@@ -1735,8 +1740,10 @@ private fun PlaylistRowButton(
 private fun ClassicTool(
     label: String, palette: SkinPalette,
     iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val foreground = if (enabled) Color(palette.accent) else Color(0xFF657586)
     Box(
         Modifier
             .background(
@@ -1744,8 +1751,16 @@ private fun ClassicTool(
                     listOf(Color(0xFF354B60), Color(0xFF172635))
                 )
             )
-            .border(1.dp, Color(palette.muted).copy(alpha = .85f))
-            .clickable(onClick = onClick)
+            .border(1.dp, Color(palette.muted).copy(alpha = if (enabled) .85f else .35f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = when (label) {
+                "ADD" -> "Add audio files"
+                "REM" -> "Remove currently playing track"
+                "DIR" -> "Add music folder"
+                "SCAN" -> "Rescan music library"
+                "SAVE" -> "Create playlist"
+                else -> label
+            } }
             .padding(horizontal = 7.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -1754,7 +1769,7 @@ private fun ClassicTool(
                 modifier = Modifier.size(22.dp, 18.dp), contentScale = ContentScale.FillBounds)
             Text(
                 label,
-                color = Color(palette.accent),
+                color = foreground,
                 fontSize = 8.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
