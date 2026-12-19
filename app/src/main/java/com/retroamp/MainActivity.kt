@@ -1122,6 +1122,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
             ?: emptyList()
     }
     val sliderThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerSliderThumb) } }
+    val pressedSliderThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerSliderThumbPressed) } }
     val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
@@ -1190,7 +1191,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Column(Modifier.weight(1.12f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f),
-                        trackArtwork = preampTrackArtwork, thumbArtwork = sliderThumbArtwork) { next ->
+                        trackArtwork = preampTrackArtwork, thumbArtwork = sliderThumbArtwork,
+                        pressedThumbArtwork = pressedSliderThumbArtwork) { next ->
                         preampDb = next
                         EqualizerSettings.preampDb = next
                         EqualizerSettingsStore(context).save()
@@ -1199,7 +1201,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
                 labels.forEachIndexed { index, label ->
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         ClassicEqualizerSlider(label, gains[index], palette, Modifier.weight(1f),
-                            trackArtwork = bandTrackArtworks.getOrNull(index), thumbArtwork = sliderThumbArtwork) { next ->
+                            trackArtwork = bandTrackArtworks.getOrNull(index), thumbArtwork = sliderThumbArtwork,
+                            pressedThumbArtwork = pressedSliderThumbArtwork) { next ->
                             EqualizerSettings.setBandGain(index, next)
                             EqualizerSettingsStore(context).save()
                             gains = gains.toMutableList().also { it[index] = next }
@@ -1224,8 +1227,10 @@ private fun ClassicEqualizerSlider(
     modifier: Modifier = Modifier,
     trackArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     thumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    pressedThumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     onGainChange: (Float) -> Unit
 ) {
+    var dragging by remember(label) { mutableStateOf(false) }
     val latestGainDb = rememberUpdatedState(gainDb)
     val latestOnGainChange = rememberUpdatedState(onGainChange)
     Column(
@@ -1240,7 +1245,11 @@ private fun ClassicEqualizerSlider(
                 .background(Color(0xFF0A1118))
                 .border(1.dp, Color(0xFF596674))
                 .pointerInput(label) {
-                    detectDragGestures { change, drag ->
+                    detectDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false }
+                    ) { change, drag ->
                         change.consume()
                         latestOnGainChange.value(
                             EqualizerUiMath.gainAfterDrag(
@@ -1304,9 +1313,10 @@ private fun ClassicEqualizerSlider(
                     )
                 }
             }
-            if (thumbArtwork != null) {
+            val visibleThumbArtwork = if (dragging) pressedThumbArtwork ?: thumbArtwork else thumbArtwork
+            if (visibleThumbArtwork != null) {
                 Image(
-                    bitmap = thumbArtwork,
+                    bitmap = visibleThumbArtwork,
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
