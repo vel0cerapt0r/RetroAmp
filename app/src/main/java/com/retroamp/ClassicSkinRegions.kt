@@ -48,6 +48,8 @@ internal object ClassicSkinRegions {
     val playlistLeftBorder = ClassicSkinRegion(0, 42, 12, 29)
     val playlistBottomLeft = ClassicSkinRegion(0, 72, 125, 38)
     val playlistBottomRight = ClassicSkinRegion(126, 72, 150, 38)
+    val playlistBottomBarWidth = 276
+    val playlistBottomBarHeight = 38
     val playlistAddButton = ClassicSkinRegion(14, 80, 22, 18)
     val playlistRemoveButton = ClassicSkinRegion(43, 80, 22, 18)
     val playlistSelectionButton = ClassicSkinRegion(72, 80, 22, 18)
