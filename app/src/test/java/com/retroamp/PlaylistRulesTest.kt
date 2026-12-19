@@ -56,7 +56,7 @@ class PlaylistRulesTest {
 
     @Test
     fun sortingEmptyAndSingleTrackListsIsSafe() {
-        assertEquals(emptyList<String>(), PlaylistRules.sortTracks(emptyList()) { it })
+        assertEquals(emptyList<String>(), PlaylistRules.sortTracks(emptyList<String>()) { it })
         assertEquals(listOf("only"), PlaylistRules.sortTracks(listOf("only")) { it })
     }
 
