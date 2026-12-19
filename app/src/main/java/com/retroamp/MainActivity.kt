@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -558,11 +559,11 @@ private fun RetroAmpScreen(
                         ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
-                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette)
+                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerToggleSkinArtwork)
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, playlistToggleSkinArtwork
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
@@ -578,10 +579,10 @@ private fun RetroAmpScreen(
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
                                 onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, { pendingRenameCollection = it; renameText = it.name }, onRescan)
-                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
+                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette, equalizerToggleSkinArtwork)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
-                            onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack
+                            onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, playlistToggleSkinArtwork
                         ) {
                             createAsLibrary = false
                             showCreateCollection = true
@@ -673,13 +674,18 @@ private fun ClassicMenuBar(
 @Composable
 private fun ClassicWindowFrame(
     title: String, palette: SkinPalette, modifier: Modifier = Modifier,
+    titleArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    contentArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     content: @Composable () -> Unit
 ) {
     Column(modifier.background(Color(0xFF8A929A)).border(1.dp, Color(0xFFE0E5EA))
         .padding(2.dp).background(Color(0xFF111820)).border(1.dp, Color(0xFF05080B))) {
-        Row(Modifier.fillMaxWidth()
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xFF526D8A), Color(0xFF263D58), Color(0xFF17283B))))
+        Box(Modifier.fillMaxWidth().height(20.dp)) {
+            if (titleArtwork != null) Image(titleArtwork, contentDescription = null,
+                modifier = Modifier.align(Alignment.Center).size(100.dp, 20.dp), contentScale = ContentScale.FillBounds)
+            Row(Modifier.fillMaxSize()
+            .background(if (titleArtwork == null) androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xFF526D8A), Color(0xFF263D58), Color(0xFF17283B))) else androidx.compose.ui.graphics.SolidColor(Color.Transparent))
             .border(1.dp, Color(0xFF7890A8)).padding(start = 5.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("◆", color = Color(0xFFB8D7F2), fontSize = 7.sp, modifier = Modifier.padding(end = 4.dp))
@@ -687,10 +693,30 @@ private fun ClassicWindowFrame(
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
             Spacer(Modifier.weight(1f))
+            }
         }
         Box(Modifier.fillMaxWidth().background(Color(0xFF18222D))
-            .border(1.dp, Color(0xFF05090E)).padding(2.dp)) { content() }
+            .border(1.dp, Color(0xFF05090E)).padding(2.dp)) {
+            if (contentArtwork != null) Image(contentArtwork, contentDescription = null,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            content()
+        }
     }
+}
+
+
+private fun decodeClassicSkinRegion(
+    bytes: ByteArray,
+    region: ClassicSkinRegion
+): androidx.compose.ui.graphics.ImageBitmap? {
+    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    if (!region.fits(source.width, source.height)) {
+        source.recycle()
+        return null
+    }
+    val cropped = android.graphics.Bitmap.createBitmap(source, region.x, region.y, region.width, region.height)
+    if (cropped !== source) source.recycle()
+    return cropped.asImageBitmap()
 }
 
 @Composable
@@ -1003,14 +1029,15 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 }
 
 @Composable
-private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette) {
+private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, artwork: ByteArray?) {
+    val backgroundArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerBackground) } }
     val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
-    ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF17232F)).padding(5.dp),
+    ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier, contentArtwork = backgroundArtwork) {
+        Column(Modifier.fillMaxSize().background(if (backgroundArtwork == null) Color(0xFF17232F) else Color.Transparent).padding(5.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1178,15 +1205,16 @@ private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
-    onNewPlaylist: () -> Unit
+    artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
+    val titleArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistTitlebar) } }
     val playlistState = rememberLazyListState()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
     LaunchedEffect(selectedTrack?.uri, tracks) {
         if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
     }
-    ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier) {
+    ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier, titleArtwork = titleArtwork) {
         Column(Modifier.fillMaxSize().background(Color(0xFF111A24)).padding(4.dp)) {
             Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(0xFF304B68), Color(0xFF1B3047))))
