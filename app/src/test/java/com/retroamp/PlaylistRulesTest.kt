@@ -74,4 +74,19 @@ class PlaylistRulesTest {
         assertEquals(listOf(playlist), PlaylistRules.renameCollection(listOf(playlist), "p1", "   "))
     }
 
+
+    @Test
+    fun libraryCollectionAlwaysUsesTheLatestAvailableMusic() {
+        val library = MusicCollection("library", "All music", listOf("old-uri"), true)
+        val available = listOf("new-uri", "another-uri")
+        assertEquals(available, PlaylistRules.tracksForCollection(library, available) { it })
+    }
+
+    @Test
+    fun customPlaylistOnlyUsesItsSavedTracks() {
+        val playlist = MusicCollection("playlist", "Favorites", listOf("b", "missing", "a"), false)
+        val available = listOf("a", "b", "c")
+        assertEquals(listOf("b", "a"), PlaylistRules.tracksForCollection(playlist, available) { it })
+    }
+
 }
