@@ -6,7 +6,7 @@ import org.junit.Test
 class PlaylistScrollMathTest {
     @Test fun fractionTracksFirstVisibleItem() {
         assertEquals(0f, PlaylistScrollMath.fraction(0, 20), 0.0001f)
-        assertEquals(0.5f, PlaylistScrollMath.fraction(10, 20), 0.0001f)
+        assertEquals(10f / 19f, PlaylistScrollMath.fraction(10, 20), 0.0001f)
         assertEquals(1f, PlaylistScrollMath.fraction(19, 20), 0.0001f)
     }
 
