@@ -35,6 +35,11 @@ object PlaylistRules {
     fun <T> sortTracks(tracks: List<T>, titleOf: (T) -> String): List<T> =
         tracks.sortedBy { titleOf(it).trim().lowercase() }
 
+    fun <T> removeTracks(tracks: List<T>, indices: List<Int>): List<T> {
+        val removed = indices.filter { it in tracks.indices }.toSet()
+        return tracks.filterIndexed { index, _ -> index !in removed }
+    }
+
     fun toggleSelection(selectedUris: List<String>, uri: String): List<String> =
         if (uri in selectedUris) selectedUris.filterNot { it == uri }
         else selectedUris + uri
