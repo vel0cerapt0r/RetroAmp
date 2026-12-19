@@ -1085,6 +1085,12 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, artwork: ByteArray?) {
     val titleArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerTitlebar) } }
     val backgroundArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerBackground) } }
+    val preampTrackArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerPreampTrack) } }
+    val bandTrackArtworks = remember(artwork) {
+        artwork?.let { bytes -> ClassicSkinRegions.equalizerBandTracks.map { decodeClassicSkinRegion(bytes, it) } }
+            ?: emptyList()
+    }
+    val sliderThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerSliderThumb) } }
     val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
@@ -1152,7 +1158,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Column(Modifier.weight(1.12f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f)) { next ->
+                    ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f),
+                        trackArtwork = preampTrackArtwork, thumbArtwork = sliderThumbArtwork) { next ->
                         preampDb = next
                         EqualizerSettings.preampDb = next
                         EqualizerSettingsStore(context).save()
@@ -1160,7 +1167,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
                 }
                 labels.forEachIndexed { index, label ->
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        ClassicEqualizerSlider(label, gains[index], palette, Modifier.weight(1f)) { next ->
+                        ClassicEqualizerSlider(label, gains[index], palette, Modifier.weight(1f),
+                            trackArtwork = bandTrackArtworks.getOrNull(index), thumbArtwork = sliderThumbArtwork) { next ->
                             EqualizerSettings.setBandGain(index, next)
                             EqualizerSettingsStore(context).save()
                             gains = gains.toMutableList().also { it[index] = next }
@@ -1183,6 +1191,8 @@ private fun ClassicEqualizerSlider(
     gainDb: Float,
     palette: SkinPalette,
     modifier: Modifier = Modifier,
+    trackArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    thumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     onGainChange: (Float) -> Unit
 ) {
     val latestGainDb = rememberUpdatedState(gainDb)
@@ -1217,38 +1227,60 @@ private fun ClassicEqualizerSlider(
                 },
             contentAlignment = Alignment.Center
         ) {
+            if (trackArtwork != null) {
+                Image(
+                    bitmap = trackArtwork,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             Canvas(Modifier.fillMaxSize()) {
                 val centerX = size.width / 2f
                 val centerY = size.height / 2f
                 val knobY = (1f - EqualizerUiMath.levelFraction(gainDb)) * size.height
-                drawLine(
-                    Color(0xFF536171),
-                    androidx.compose.ui.geometry.Offset(centerX, 2f),
-                    androidx.compose.ui.geometry.Offset(centerX, size.height - 2f),
-                    3f
-                )
-                drawLine(
-                    Color(0xFF8A98A7),
-                    androidx.compose.ui.geometry.Offset(1f, centerY),
-                    androidx.compose.ui.geometry.Offset(size.width - 1f, centerY),
-                    1f
-                )
-                drawLine(
-                    Color(palette.accent),
-                    androidx.compose.ui.geometry.Offset(centerX, centerY),
-                    androidx.compose.ui.geometry.Offset(centerX, knobY),
-                    3f
-                )
-                drawRect(
-                    Color(0xFFB8C2CC),
-                    topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
-                    size = androidx.compose.ui.geometry.Size(size.width * .76f, 6f)
-                )
-                drawLine(
-                    Color.White,
-                    androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
-                    androidx.compose.ui.geometry.Offset(size.width * .88f, knobY - 3f),
-                    1f
+                if (trackArtwork == null) {
+                    drawLine(
+                        Color(0xFF536171),
+                        androidx.compose.ui.geometry.Offset(centerX, 2f),
+                        androidx.compose.ui.geometry.Offset(centerX, size.height - 2f),
+                        3f
+                    )
+                    drawLine(
+                        Color(0xFF8A98A7),
+                        androidx.compose.ui.geometry.Offset(1f, centerY),
+                        androidx.compose.ui.geometry.Offset(size.width - 1f, centerY),
+                        1f
+                    )
+                    drawLine(
+                        Color(palette.accent),
+                        androidx.compose.ui.geometry.Offset(centerX, centerY),
+                        androidx.compose.ui.geometry.Offset(centerX, knobY),
+                        3f
+                    )
+                }
+                if (thumbArtwork == null) {
+                    drawRect(
+                        Color(0xFFB8C2CC),
+                        topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
+                        size = androidx.compose.ui.geometry.Size(size.width * .76f, 6f)
+                    )
+                    drawLine(
+                        Color.White,
+                        androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
+                        androidx.compose.ui.geometry.Offset(size.width * .88f, knobY - 3f),
+                        1f
+                    )
+                }
+            }
+            if (thumbArtwork != null) {
+                Image(
+                    bitmap = thumbArtwork,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = maxHeight * (1f - EqualizerUiMath.levelFraction(gainDb)) - 5.5.dp)
+                        .size(11.dp)
                 )
             }
         }
