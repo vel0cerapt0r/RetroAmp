@@ -62,6 +62,24 @@ class SkinAssetPathsTest {
         assertEquals(false, ClassicSkinRegions.playlistRemoveButton.fits(92, 85))
     }
 
+    @Test fun playlistSideRailAndScrollbarSpritesUseClassicRegions() {
+        assertEquals(ClassicSkinRegion(0, 42, 12, 29), ClassicSkinRegions.playlistLeftBorder)
+        assertEquals(ClassicSkinRegion(31, 42, 5, 29), ClassicSkinRegions.playlistRightFiller)
+        assertEquals(ClassicSkinRegion(36, 42, 8, 29), ClassicSkinRegions.playlistScrollbarGroove)
+        assertEquals(ClassicSkinRegion(44, 42, 7, 29), ClassicSkinRegions.playlistRightBorder)
+        assertEquals(ClassicSkinRegion(52, 53, 8, 18), ClassicSkinRegions.playlistScrollbarThumb)
+        assertEquals(ClassicSkinRegion(62, 53, 8, 18), ClassicSkinRegions.playlistScrollbarThumbPressed)
+        listOf(
+            ClassicSkinRegions.playlistLeftBorder,
+            ClassicSkinRegions.playlistRightFiller,
+            ClassicSkinRegions.playlistScrollbarGroove,
+            ClassicSkinRegions.playlistRightBorder,
+            ClassicSkinRegions.playlistScrollbarThumb,
+            ClassicSkinRegions.playlistScrollbarThumbPressed
+        ).forEach { assertEquals(true, it.fits(280, 186)) }
+        assertEquals(false, ClassicSkinRegions.playlistScrollbarGroove.fits(92, 85))
+    }
+
     @Test fun playlistBottomBarUsesAdjacentLeftAndRightSprites() {
         assertEquals(276, ClassicSkinRegions.playlistBottomBarWidth)
         assertEquals(38, ClassicSkinRegions.playlistBottomBarHeight)
