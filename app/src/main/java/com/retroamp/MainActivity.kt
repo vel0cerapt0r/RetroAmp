@@ -1473,6 +1473,15 @@ private fun ClassicPlaylistWindow(
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val miscButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButton) } }
+    val selectionButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButton) } }
+    var selectionMode by remember { mutableStateOf(false) }
+    val selectedUris = remember { mutableStateListOf<String>() }
+    val selectedIndices = PlaylistRules.selectedIndices(tracks, selectedUris) { it.uri.toString() }
+    LaunchedEffect(tracks) {
+        val availableUris = tracks.map { it.uri.toString() }.toSet()
+        selectedUris.retainAll(availableUris)
+        if (tracks.isEmpty()) selectionMode = false
+    }
     val playlistState = rememberLazyListState()
     val playlistScrollScope = rememberCoroutineScope()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
@@ -1518,15 +1527,23 @@ private fun ClassicPlaylistWindow(
                     LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
                         val current = track.uri == selectedTrack?.uri
+                        val selected = track.uri.toString() in selectedUris
                         Row(Modifier.fillMaxWidth()
-                            .background(if (current) Color(0xFF263D52) else if (index % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
-                            .clickable(role = Role.Button) { onTrackSelected(track) }
+                            .background(if (selected) Color(0xFF36536B) else if (current) Color(0xFF263D52) else if (index % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
+                            .clickable(role = Role.Button) {
+                                if (selectionMode) {
+                                    val updated = PlaylistRules.toggleSelection(selectedUris.toList(), track.uri.toString())
+                                    selectedUris.clear()
+                                    selectedUris.addAll(updated)
+                                } else onTrackSelected(track)
+                            }
                             .semantics {
                                 contentDescription = buildString {
                                     append(track.title)
                                     if (track.artist.isNotBlank()) append(", by ${track.artist}")
                                     append(", ${PlaylistDurationDisplay.format(track.durationMs)}")
                                     if (current) append(", currently playing")
+                                    if (selected) append(", selected")
                                 }
                             }
                             .padding(horizontal = 5.dp, vertical = 3.dp),
@@ -1580,8 +1597,25 @@ private fun ClassicPlaylistWindow(
                 ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, onClick = onAddFiles)
                 ClassicTool(
                     "REM", palette, iconArtwork = removeButtonArtwork,
-                    enabled = playingIndex >= 0,
-                    onClick = { if (playingIndex >= 0) onRemoveTrack(playingIndex) }
+                    enabled = if (selectionMode) selectedIndices.isNotEmpty() else playingIndex >= 0,
+                    onClick = {
+                        if (selectionMode) {
+                            onRemoveTracks(selectedIndices)
+                            selectedUris.clear()
+                            selectionMode = false
+                        } else if (playingIndex >= 0) onRemoveTrack(playingIndex)
+                    }
+                )
+                ClassicTool(
+                    if (selectionMode) "DONE" else "SEL", palette,
+                    iconArtwork = selectionButtonArtwork,
+                    enabled = tracks.isNotEmpty(),
+                    onClick = {
+                        if (selectionMode) {
+                            selectionMode = false
+                            selectedUris.clear()
+                        } else selectionMode = true
+                    }
                 )
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
@@ -1590,7 +1624,7 @@ private fun ClassicPlaylistWindow(
                 ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
+                Text(if (selectionMode) "${selectedIndices.size} SELECTED / ${tracks.size} TRACKS" else "${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
                 Text(if (playingIndex >= 0) "▶ PLAYING ${playingIndex + 1}/${tracks.size}" else "STOPPED",
                     color = Color(0xFF91CBA0), fontSize = 7.sp)
             }
@@ -1782,7 +1816,9 @@ private fun ClassicTool(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = when (label) {
                 "ADD" -> "Add audio files"
-                "REM" -> "Remove selected track"
+                "REM" -> "Remove selected tracks"
+                "SEL" -> "Enter multi-select mode"
+                "DONE" -> "Exit multi-select mode"
                 "DIR" -> "Add music folder"
                 "SCAN" -> "Rescan music library"
                 "SORT" -> "Sort playlist by title"
