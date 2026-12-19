@@ -796,7 +796,8 @@ private fun decodeClassicPlaylistRightRail(bytes: ByteArray): androidx.compose.u
         ClassicSkinRegions.playlistScrollbarGroove,
         ClassicSkinRegions.playlistRightBorder
     )
-    if (pieces.any { !it.fits(source.width, source.height) }) {
+    if (!ClassicSkinRegions.hasCompletePlaylistSpriteSheet(source.width, source.height) ||
+        pieces.any { !it.fits(source.width, source.height) }) {
         source.recycle()
         return null
     }
@@ -818,6 +819,18 @@ private fun decodeClassicPlaylistRightRail(bytes: ByteArray): androidx.compose.u
     }
     source.recycle()
     return result.asImageBitmap()
+}
+
+private fun decodeClassicPlaylistSpriteRegion(
+    bytes: ByteArray,
+    region: ClassicSkinRegion
+): androidx.compose.ui.graphics.ImageBitmap? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    if (!ClassicSkinRegions.hasCompletePlaylistSpriteSheet(options.outWidth, options.outHeight)) {
+        return null
+    }
+    return decodeClassicSkinRegion(bytes, region)
 }
 
 private fun decodeClassicSkinRegion(
@@ -1402,9 +1415,9 @@ private fun ClassicPlaylistWindow(
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
-    val leftBorderArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistLeftBorder) } }
+    val leftBorderArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistLeftBorder) } }
     val rightRailArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistRightRail) }
-    val scrollbarThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistScrollbarThumb) } }
+    val scrollbarThumbArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistScrollbarThumb) } }
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val playlistState = rememberLazyListState()
