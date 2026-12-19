@@ -1891,7 +1891,10 @@ private fun ClassicTool(
                 "NONE" -> "Clear playlist selection"
                 "DIR" -> "Add music folder"
                 "SCAN" -> "Rescan music library"
-                "SORT" -> "Sort playlist by title"
+                "SORT" -> "Sort playlist"
+                "TITLE" -> "Sort playlist by title"
+                "ARTIST" -> "Sort playlist by artist"
+                "DURATION" -> "Sort playlist by duration"
                 "NEW" -> "Create playlist"
                 else -> label
             } }
