@@ -61,6 +61,24 @@ class PlaylistRulesTest {
     }
 
     @Test
+    fun togglingSelectionAddsAndRemovesUrisWithoutDuplicates() {
+        val selected = listOf("a")
+        assertEquals(listOf("a", "b"), PlaylistRules.toggleSelection(selected, "b"))
+        assertEquals(emptyList<String>(), PlaylistRules.toggleSelection(selected, "a"))
+    }
+
+    @Test
+    fun selectAllUsesDistinctUrisInQueueOrder() {
+        assertEquals(listOf("a", "b"), PlaylistRules.selectAll(listOf("a", "b", "a")))
+    }
+
+    @Test
+    fun selectedIndicesAreReturnedInQueueOrderAndIgnoreUnknownUris() {
+        val tracks = listOf("a", "b", "c", "d")
+        assertEquals(listOf(1, 3), PlaylistRules.selectedIndices(tracks, listOf("d", "missing", "b")) { it })
+    }
+
+    @Test
     fun removingTrackOnlyRemovesRequestedPosition() {
         val tracks = listOf("one", "two", "three")
         assertEquals(listOf("one", "three"), PlaylistRules.removeTrack(tracks, 1))
