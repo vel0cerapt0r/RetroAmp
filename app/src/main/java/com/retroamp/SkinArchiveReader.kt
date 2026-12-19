@@ -7,6 +7,8 @@ import java.util.zip.ZipInputStream
 data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) {
     fun hasAsset(name: String): Boolean = asset(name) != null
 
+    fun isClassicSkin(): Boolean = hasAsset("main.bmp")
+
     fun asset(name: String): ByteArray? {
         val wanted = name.substringAfterLast('/').lowercase()
         return assets[wanted] ?: assets.entries.firstOrNull { it.key.endsWith("/$wanted") }?.value
