@@ -15,6 +15,7 @@ A native Android music player inspired by classic desktop audio players. RetroAm
 - Custom skin editor with HEX colors
 - Import foundation for classic .wsz ZIP skin packages, including archive size and path validation
 - Create, rename, delete and select named playlists; custom playlists retain their saved track list
+- Save music libraries that always resolve against the latest scanned catalog
 - Saved music libraries resolve against the latest scanned catalog, so newly discovered tracks appear automatically
 - Original generated RetroAmp app icon
 - Android 8.0 (API 26) and newer
@@ -23,15 +24,14 @@ A native Android music player inspired by classic desktop audio players. RetroAm
 
 Built-in themes are original RetroAmp designs. Tube Lamps is a warm vintage theme inspired by glowing vacuum tubes and walnut audio equipment. The Classic Silver theme is an original interpretation of the classic silver/blue desktop-player aesthetic.
 
-The current .wsz importer validates and stores compatible ZIP packages and adds them to the skin list using the Classic Silver palette as a preview. It does **not yet render original bitmap assets as a pixel-perfect Winamp skin**. Full mapping of classic skin bitmaps and controls remains a future compatibility milestone.
+The .wsz importer validates and stores compatible ZIP packages. When present, supported classic bitmap assets (main window, transport, seek, volume, balance and numeric sprites) are loaded by the player. Full pixel-perfect mapping of every classic skin window and control is not yet implemented; EQ and Playlist Editor bitmap layouts remain a compatibility milestone.
 
 User-created themes and music collection metadata are stored locally. Imported skin packages remain in private app storage. Music files are not uploaded by RetroAmp.
 
 ## Current limitations / next milestones
 
 - Improve playlist editing: add/remove/reorder tracks, rename and delete collections
-- Full classic `.wsz` bitmap rendering
-- Full classic .wsz bitmap rendering
+- Complete pixel-perfect `.wsz` rendering for every classic window and control
 - Full player transport: seek bar, elapsed/remaining time, volume, repeat and shuffle
 - 10-band equalizer, presets, bass boost and virtualizer (device capability dependent)
 - Background playback with MediaSession, notification and lock-screen controls
