@@ -789,6 +789,37 @@ private fun decodeClassicPlaylistBottomBar(bytes: ByteArray): androidx.compose.u
     return result.asImageBitmap()
 }
 
+private fun decodeClassicPlaylistRightRail(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val pieces = listOf(
+        ClassicSkinRegions.playlistRightFiller,
+        ClassicSkinRegions.playlistScrollbarGroove,
+        ClassicSkinRegions.playlistRightBorder
+    )
+    if (pieces.any { !it.fits(source.width, source.height) }) {
+        source.recycle()
+        return null
+    }
+    val result = android.graphics.Bitmap.createBitmap(
+        ClassicSkinRegions.playlistRightRailWidth,
+        ClassicSkinRegions.playlistSideRailTileHeight,
+        android.graphics.Bitmap.Config.ARGB_8888
+    )
+    val canvas = android.graphics.Canvas(result)
+    var destinationX = 0
+    pieces.forEach { region ->
+        canvas.drawBitmap(
+            source,
+            android.graphics.Rect(region.x, region.y, region.x + region.width, region.y + region.height),
+            android.graphics.Rect(destinationX, 0, destinationX + region.width, region.height),
+            null
+        )
+        destinationX += region.width
+    }
+    source.recycle()
+    return result.asImageBitmap()
+}
+
 private fun decodeClassicSkinRegion(
     bytes: ByteArray,
     region: ClassicSkinRegion
@@ -1330,6 +1361,39 @@ private fun ClassicEqualizerSlider(
 }
 
 @Composable
+private fun ClassicPlaylistSideRail(
+    tileArtwork: androidx.compose.ui.graphics.ImageBitmap,
+    modifier: Modifier = Modifier,
+    thumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    scrollFraction: Float = 0f
+) {
+    Canvas(modifier.fillMaxHeight()) {
+        val tileHeight = ClassicSkinRegions.playlistSideRailTileHeight.dp.toPx()
+        val tileWidth = size.width.toInt().coerceAtLeast(1)
+        var y = 0f
+        while (y < size.height) {
+            drawImage(
+                tileArtwork,
+                dstOffset = IntOffset(0, y.toInt()),
+                dstSize = IntSize(tileWidth, tileHeight.toInt().coerceAtLeast(1))
+            )
+            y += tileHeight
+        }
+        if (thumbArtwork != null && size.height > 0f) {
+            val thumbWidth = thumbArtwork.width.dp.toPx()
+            val thumbHeight = thumbArtwork.height.dp.toPx()
+            val thumbX = 5.dp.toPx()
+            val thumbY = (size.height - thumbHeight).coerceAtLeast(0f) * scrollFraction.coerceIn(0f, 1f)
+            drawImage(
+                thumbArtwork,
+                dstOffset = IntOffset(thumbX.toInt(), thumbY.toInt()),
+                dstSize = IntSize(thumbWidth.toInt(), thumbHeight.toInt())
+            )
+        }
+    }
+}
+
+@Composable
 private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
@@ -1338,6 +1402,9 @@ private fun ClassicPlaylistWindow(
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
+    val leftBorderArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistLeftBorder) } }
+    val rightRailArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistRightRail) }
+    val scrollbarThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistScrollbarThumb) } }
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val playlistState = rememberLazyListState()
@@ -1376,8 +1443,12 @@ private fun ClassicPlaylistWindow(
                     Text("ADD MUSIC FILES OR FOLDERS", color = Color(0xFF8294A6), fontSize = 9.sp)
                 }
             } else {
-                LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxWidth()
-                    .background(Color(0xFF080D13)).border(1.dp, Color(0xFF344657))) {
+                Row(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF080D13))
+                    .border(1.dp, Color(0xFF344657))) {
+                    if (leftBorderArtwork != null) {
+                        ClassicPlaylistSideRail(leftBorderArtwork, Modifier.width(12.dp))
+                    }
+                    LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
                         val current = track.uri == selectedTrack?.uri
                         Row(Modifier.fillMaxWidth()
@@ -1415,6 +1486,18 @@ private fun ClassicPlaylistWindow(
                                 }
                             }
                         }
+                    }
+                    }
+                    if (rightRailArtwork != null) {
+                        ClassicPlaylistSideRail(
+                            rightRailArtwork,
+                            Modifier.width(ClassicSkinRegions.playlistRightRailWidth.dp),
+                            thumbArtwork = scrollbarThumbArtwork,
+                            scrollFraction = if (tracks.size > 1) {
+                                (playlistState.firstVisibleItemIndex.toFloat() /
+                                    (tracks.size - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+                            } else 0f
+                        )
                     }
                 }
             }
