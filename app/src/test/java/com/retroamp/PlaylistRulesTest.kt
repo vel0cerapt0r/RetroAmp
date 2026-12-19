@@ -207,3 +207,23 @@ class PlaylistRulesTest {
     }
 
 }
+
+    @Test
+    fun filteringPlaylistMatchesTitleAndArtistCaseInsensitively() {
+        val tracks = listOf(
+            Triple("Blue Monday", "New Order", 1L),
+            Triple("Enjoy the Silence", "Depeche Mode", 2L),
+            Triple("Bizarre Love Triangle", "New Order", 3L)
+        )
+        assertEquals(
+            listOf("Blue Monday", "Bizarre Love Triangle"),
+            PlaylistRules.filterTracks(tracks, "  new ORDER  ") { it.first + " " + it.second }.map { it.first }
+        )
+    }
+
+    @Test
+    fun filteringPlaylistWithBlankQueryReturnsAllTracksAndNoMatchesReturnsEmpty() {
+        val tracks = listOf("Alpha", "Beta")
+        assertEquals(tracks, PlaylistRules.filterTracks(tracks, "   ") { it })
+        assertEquals(emptyList<String>(), PlaylistRules.filterTracks(tracks, "missing") { it })
+    }
