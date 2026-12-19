@@ -257,6 +257,7 @@ class MainActivity : ComponentActivity() {
                         onMoveTrack = ::moveTrack,
                         onRemoveTrack = ::removeTrack,
                         onRemoveTracks = ::removeTracks,
+                        onMoveSelectedTracks = ::moveSelectedTracks,
                         onSortTracks = ::sortTracksAlphabetically
                     )
                 }
@@ -475,6 +476,22 @@ class MainActivity : ComponentActivity() {
         persistPlaybackSession()
     }
 
+    private fun moveSelectedTracks(direction: Int, selectedUris: List<String>) {
+        val reordered = PlaylistRules.moveSelectedOneStep(tracks, selectedUris, direction) { it.uri.toString() }
+        if (reordered == tracks) return
+        val currentId = audioPlayer.currentMediaId()
+        val current = tracks.firstOrNull { it.id.toString() == currentId } ?: selectedTrack
+        val position = audioPlayer.currentPosition()
+        val wasPlaying = audioPlayer.isPlaying()
+        tracks = reordered
+        persistPlaybackQueue()
+        if (current != null && tracks.any { it.uri == current.uri }) {
+            audioPlayer.replaceQueue(tracks, current, position, wasPlaying)
+            selectedTrack = current
+        }
+        persistPlaybackSession()
+    }
+
     private fun removeTrack(index: Int) {
         val removed = tracks.getOrNull(index) ?: return
         val currentId = audioPlayer.currentMediaId()
@@ -589,6 +606,7 @@ private fun RetroAmpScreen(
     onMoveTrack: (Int, Int) -> Unit,
     onRemoveTrack: (Int) -> Unit,
     onRemoveTracks: (List<Int>) -> Unit,
+    onMoveSelectedTracks: (Int, List<String>) -> Unit,
     onSortTracks: () -> Unit
 ) {
     var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
@@ -619,7 +637,7 @@ private fun RetroAmpScreen(
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onSortTracks, playlistToggleSkinArtwork
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistToggleSkinArtwork
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
@@ -1491,7 +1509,8 @@ private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
-    onRemoveTracks: (List<Int>) -> Unit, onSortTracks: () -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
+    onRemoveTracks: (List<Int>) -> Unit, onMoveSelectedTracks: (Int, List<String>) -> Unit,
+    onSortTracks: () -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
@@ -1636,6 +1655,12 @@ private fun ClassicPlaylistWindow(
                     }
                 )
                 if (selectionMode) {
+                    ClassicTool("UP", palette, enabled = selectedIndices.any { it > 0 && tracks[it - 1].uri.toString() !in selectedUris }) {
+                        onMoveSelectedTracks(-1, selectedUris.toList())
+                    }
+                    ClassicTool("DOWN", palette, enabled = selectedIndices.any { it < tracks.lastIndex && tracks[it + 1].uri.toString() !in selectedUris }) {
+                        onMoveSelectedTracks(1, selectedUris.toList())
+                    }
                     ClassicTool(
                         if (selectedIndices.size == tracks.size) "NONE" else "ALL",
                         palette,
