@@ -46,6 +46,13 @@ internal object ClassicSkinRegions {
     val playlistTopFillerInactive = ClassicSkinRegion(127, 21, 25, 20)
     val playlistTopRightInactive = ClassicSkinRegion(153, 21, 25, 20)
     val playlistLeftBorder = ClassicSkinRegion(0, 42, 12, 29)
+    val playlistRightFiller = ClassicSkinRegion(31, 42, 5, 29)
+    val playlistScrollbarGroove = ClassicSkinRegion(36, 42, 8, 29)
+    val playlistRightBorder = ClassicSkinRegion(44, 42, 7, 29)
+    val playlistScrollbarThumb = ClassicSkinRegion(52, 53, 8, 18)
+    val playlistScrollbarThumbPressed = ClassicSkinRegion(62, 53, 8, 18)
+    val playlistRightRailWidth = 20
+    val playlistSideRailTileHeight = 29
     val playlistBottomLeft = ClassicSkinRegion(0, 72, 125, 38)
     val playlistBottomRight = ClassicSkinRegion(126, 72, 150, 38)
     val playlistBottomBarWidth = 276
