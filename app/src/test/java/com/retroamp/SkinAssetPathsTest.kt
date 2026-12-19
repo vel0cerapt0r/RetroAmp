@@ -77,7 +77,9 @@ class SkinAssetPathsTest {
             ClassicSkinRegions.playlistScrollbarThumb,
             ClassicSkinRegions.playlistScrollbarThumbPressed
         ).forEach { assertEquals(true, it.fits(280, 186)) }
-        assertEquals(false, ClassicSkinRegions.playlistScrollbarGroove.fits(92, 85))
+        assertEquals(false, ClassicSkinRegions.hasCompletePlaylistSpriteSheet(92, 85))
+        assertEquals(true, ClassicSkinRegions.hasCompletePlaylistSpriteSheet(280, 186))
+        assertEquals(false, ClassicSkinRegions.hasCompletePlaylistSpriteSheet(280, 110))
     }
 
     @Test fun playlistBottomBarUsesAdjacentLeftAndRightSprites() {
