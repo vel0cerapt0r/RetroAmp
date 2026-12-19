@@ -66,9 +66,9 @@ class SkinStore(context: Context) {
             throw IllegalArgumentException("This is not a valid .wsz ZIP skin archive", error)
         }
 
-        require(archive.assets.keys.any { it.endsWith(".bmp") || it.endsWith(".png") || it.endsWith(".txt") }) {
+        if (!archive.isClassicSkin()) {
             target.delete()
-            "The archive does not contain recognizable classic skin assets"
+            throw IllegalArgumentException("This .wsz archive is missing the required main.bmp skin image")
         }
 
         val skin = SkinDefinition(
