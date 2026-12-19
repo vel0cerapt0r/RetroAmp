@@ -1755,7 +1755,7 @@ private fun ClassicTool(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = when (label) {
                 "ADD" -> "Add audio files"
-                "REM" -> "Remove currently playing track"
+                "REM" -> "Remove selected track"
                 "DIR" -> "Add music folder"
                 "SCAN" -> "Rescan music library"
                 "NEW" -> "Create playlist"
