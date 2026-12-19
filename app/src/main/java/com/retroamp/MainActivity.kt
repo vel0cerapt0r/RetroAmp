@@ -676,6 +676,7 @@ private fun ClassicWindowFrame(
     title: String, palette: SkinPalette, modifier: Modifier = Modifier,
     titleArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     titleBarHeight: androidx.compose.ui.unit.Dp = 20.dp,
+    titleTextOverlay: Boolean = false,
     contentArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     content: @Composable () -> Unit
 ) {
@@ -684,7 +685,7 @@ private fun ClassicWindowFrame(
         Box(Modifier.fillMaxWidth().height(titleBarHeight)) {
             if (titleArtwork != null) Image(titleArtwork, contentDescription = null,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            if (titleArtwork == null) Row(Modifier.fillMaxSize()
+            if (titleArtwork == null || titleTextOverlay) Row(Modifier.fillMaxSize()
             .background(if (titleArtwork == null) androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(0xFF526D8A), Color(0xFF263D58), Color(0xFF17283B))) else androidx.compose.ui.graphics.SolidColor(Color.Transparent))
             .border(1.dp, Color(0xFF7890A8)).padding(start = 5.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
@@ -1090,7 +1091,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
     ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier,
-        titleArtwork = titleArtwork, titleBarHeight = 14.dp, contentArtwork = backgroundArtwork) {
+        titleArtwork = titleArtwork, titleBarHeight = 14.dp, titleTextOverlay = true,
+        contentArtwork = backgroundArtwork) {
         Column(Modifier.fillMaxSize().background(if (backgroundArtwork == null) Color(0xFF17232F) else Color.Transparent).padding(5.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
