@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
@@ -1563,13 +1564,36 @@ private fun ClassicPlaylistWindow(
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 Text(if (searchQuery.isBlank()) "${tracks.size} ITEMS" else "${visibleTracks.size}/${tracks.size} ITEMS", color = Color(0xFFB8D0E6), fontSize = 8.sp)
             }
-            TextField(
+            BasicTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth().height(34.dp),
+                modifier = Modifier.fillMaxWidth().height(34.dp)
+                    .background(Color(0xFF080D13), RoundedCornerShape(2.dp))
+                    .border(1.dp, Color(0xFF40566B), RoundedCornerShape(2.dp))
+                    .padding(horizontal = 7.dp, vertical = 7.dp),
                 singleLine = true,
-                placeholder = { Text("SEARCH TITLE / ARTIST", fontSize = 8.sp, color = Color(0xFF71869A)) },
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 9.sp, color = Color(0xFFE0EAF3))
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontSize = 9.sp, color = Color(0xFFE0EAF3),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                ),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF55D879)),
+                decorationBox = { innerTextField ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            if (searchQuery.isEmpty()) {
+                                Text("SEARCH TITLE / ARTIST", fontSize = 8.sp,
+                                    color = Color(0xFF71869A),
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                            }
+                            innerTextField()
+                        }
+                        if (searchQuery.isNotEmpty()) {
+                            Text("×", color = Color(0xFF9CB2C6), fontSize = 15.sp,
+                                modifier = Modifier.clickable { searchQuery = "" }
+                                    .padding(start = 8.dp))
+                        }
+                    }
+                }
             )
             Row(Modifier.fillMaxWidth().background(Color(0xFF0B1118)).padding(horizontal = 5.dp, vertical = 3.dp)) {
                 Text("FILE", color = Color(0xFF8398AC), fontSize = 7.sp, modifier = Modifier.weight(1f))
