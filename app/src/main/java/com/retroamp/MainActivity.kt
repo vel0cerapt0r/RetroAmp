@@ -1523,6 +1523,7 @@ private fun ClassicPlaylistWindow(
     val miscButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButton) } }
     val selectionButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButton) } }
     var selectionMode by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf(PlaylistSortMode.TITLE) }
     val selectedUris = remember { mutableStateListOf<String>() }
     val selectedIndices = PlaylistRules.selectedIndices(tracks, selectedUris) { it.uri.toString() }
@@ -1534,6 +1535,7 @@ private fun ClassicPlaylistWindow(
     val playlistState = rememberLazyListState()
     val playlistScrollScope = rememberCoroutineScope()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
+    val visibleTracks = PlaylistRules.filterTracks(tracks, searchQuery) { "${it.title} ${it.artist}" }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
     LaunchedEffect(selectedTrack?.uri, tracks) {
         if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
@@ -1556,8 +1558,16 @@ private fun ClassicPlaylistWindow(
                 Text(" #    TITLE", color = Color(0xFFE2EAF2), fontSize = 8.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                Text("${tracks.size} ITEMS", color = Color(0xFFB8D0E6), fontSize = 8.sp)
+                Text(if (searchQuery.isBlank()) "${tracks.size} ITEMS" else "${visibleTracks.size}/${tracks.size} ITEMS", color = Color(0xFFB8D0E6), fontSize = 8.sp)
             }
+            TextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().height(34.dp),
+                singleLine = true,
+                placeholder = { Text("SEARCH TITLE / ARTIST", fontSize = 8.sp, color = Color(0xFF71869A)) },
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 9.sp, color = Color(0xFFE0EAF3))
+            )
             Row(Modifier.fillMaxWidth().background(Color(0xFF0B1118)).padding(horizontal = 5.dp, vertical = 3.dp)) {
                 Text("FILE", color = Color(0xFF8398AC), fontSize = 7.sp, modifier = Modifier.weight(1f))
                 Text("LENGTH", color = Color(0xFF8398AC), fontSize = 7.sp)
@@ -1573,12 +1583,17 @@ private fun ClassicPlaylistWindow(
                     if (leftBorderArtwork != null) {
                         ClassicPlaylistSideRail(leftBorderArtwork, Modifier.width(12.dp))
                     }
-                    LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    itemsIndexed(tracks, key = { _, track -> track.uri.toString() }) { index, track ->
+                    if (visibleTracks.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text("NO MATCHING TRACKS", color = Color(0xFF8294A6), fontSize = 9.sp)
+                        }
+                    } else LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    itemsIndexed(visibleTracks, key = { _, track -> track.uri.toString() }) { visibleIndex, track ->
+                        val index = tracks.indexOfFirst { it.uri == track.uri }
                         val current = track.uri == selectedTrack?.uri
                         val selected = track.uri.toString() in selectedUris
                         Row(Modifier.fillMaxWidth()
-                            .background(if (selected) Color(0xFF36536B) else if (current) Color(0xFF263D52) else if (index % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
+                            .background(if (selected) Color(0xFF36536B) else if (current) Color(0xFF263D52) else if (visibleIndex % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
                             .clickable(role = Role.Button) {
                                 if (selectionMode) {
                                     val updated = PlaylistRules.toggleSelection(selectedUris.toList(), track.uri.toString())
@@ -1628,13 +1643,13 @@ private fun ClassicPlaylistWindow(
                             thumbArtwork = scrollbarThumbArtwork,
                             pressedThumbArtwork = scrollbarThumbPressedArtwork,
                             scrollFraction = PlaylistScrollMath.fraction(
-                                playlistState.firstVisibleItemIndex, tracks.size
+                                playlistState.firstVisibleItemIndex, visibleTracks.size
                             ),
                             itemCount = tracks.size,
                             onScrollToFraction = { fraction ->
                                 playlistScrollScope.launch {
                                     playlistState.scrollToItem(
-                                        PlaylistScrollMath.targetIndex(fraction, tracks.size)
+                                        PlaylistScrollMath.targetIndex(fraction, visibleTracks.size)
                                     )
                                 }
                             }
