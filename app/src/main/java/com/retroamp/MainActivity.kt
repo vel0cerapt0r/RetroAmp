@@ -254,7 +254,8 @@ class MainActivity : ComponentActivity() {
                         onDeleteCollection = ::deleteCollection,
                         onRenameCollection = ::renameCollection,
                         onMoveTrack = ::moveTrack,
-                        onRemoveTrack = ::removeTrack
+                        onRemoveTrack = ::removeTrack,
+                        onSortTracks = ::sortTracksAlphabetically
                     )
                 }
             }
@@ -500,6 +501,22 @@ class MainActivity : ComponentActivity() {
         persistPlaybackSession()
     }
 
+    private fun sortTracksAlphabetically() {
+        if (tracks.size < 2) return
+        val currentId = audioPlayer.currentMediaId()
+        val current = tracks.firstOrNull { it.id.toString() == currentId } ?: selectedTrack
+        val position = audioPlayer.currentPosition()
+        val wasPlaying = audioPlayer.isPlaying()
+        tracks = PlaylistRules.sortTracks(tracks) { it.title }
+        persistPlaybackQueue()
+        if (current != null && tracks.any { it.uri == current.uri }) {
+            audioPlayer.replaceQueue(tracks, current, position, wasPlaying)
+            selectedTrack = current
+        }
+        persistPlaybackSession()
+        toast("Playlist sorted by title")
+    }
+
     override fun onPause() {
         persistPlaybackSession()
         super.onPause()
@@ -535,7 +552,8 @@ private fun RetroAmpScreen(
     onDeleteCollection: (MusicCollection) -> Unit,
     onRenameCollection: (MusicCollection, String) -> Unit,
     onMoveTrack: (Int, Int) -> Unit,
-    onRemoveTrack: (Int) -> Unit
+    onRemoveTrack: (Int) -> Unit,
+    onSortTracks: () -> Unit
 ) {
     var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
     var showEqualizerWindow by remember { mutableStateOf(true) }
@@ -565,7 +583,7 @@ private fun RetroAmpScreen(
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, playlistToggleSkinArtwork
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onSortTracks, playlistToggleSkinArtwork
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
@@ -1437,7 +1455,7 @@ private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
-    artwork: ByteArray?, onNewPlaylist: () -> Unit
+    onSortTracks: () -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
@@ -1447,6 +1465,7 @@ private fun ClassicPlaylistWindow(
     val scrollbarThumbPressedArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistScrollbarThumbPressed) } }
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
+    val miscButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButton) } }
     val playlistState = rememberLazyListState()
     val playlistScrollScope = rememberCoroutineScope()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
@@ -1559,6 +1578,7 @@ private fun ClassicPlaylistWindow(
                 )
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
+                ClassicTool("SORT", palette, iconArtwork = miscButtonArtwork, enabled = tracks.size > 1, onClick = onSortTracks)
                 Spacer(Modifier.weight(1f))
                 ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
