@@ -611,7 +611,7 @@ private fun RetroAmpScreen(
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette, equalizerToggleSkinArtwork)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
-                            onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, playlistToggleSkinArtwork
+                            onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onSortTracks, playlistToggleSkinArtwork
                         ) {
                             createAsLibrary = false
                             showCreateCollection = true
