@@ -9,6 +9,8 @@ data class MusicCollection(
     val isLibrary: Boolean
 )
 
+enum class PlaylistSortMode { TITLE, ARTIST, DURATION }
+
 object PlaylistRules {
     fun normalizedName(name: String): String = name.trim().take(48)
     fun isValidName(name: String): Boolean = normalizedName(name).isNotBlank()
@@ -34,6 +36,28 @@ object PlaylistRules {
 
     fun <T> sortTracks(tracks: List<T>, titleOf: (T) -> String): List<T> =
         tracks.sortedBy { titleOf(it).trim().lowercase() }
+
+    fun <T> sortTracks(
+        tracks: List<T>,
+        mode: PlaylistSortMode,
+        titleOf: (T) -> String,
+        artistOf: (T) -> String,
+        durationOf: (T) -> Long
+    ): List<T> = when (mode) {
+        PlaylistSortMode.TITLE -> tracks.sortedWith(
+            compareBy<T> { titleOf(it).trim().lowercase() }
+                .thenBy { artistOf(it).trim().lowercase() }
+        )
+        PlaylistSortMode.ARTIST -> tracks.sortedWith(
+            compareBy<T> { artistOf(it).isBlank() }
+                .thenBy { artistOf(it).trim().lowercase() }
+                .thenBy { titleOf(it).trim().lowercase() }
+        )
+        PlaylistSortMode.DURATION -> tracks.sortedWith(
+            compareBy<T> { durationOf(it).coerceAtLeast(0L) }
+                .thenBy { titleOf(it).trim().lowercase() }
+        )
+    }
 
 
     fun <T> moveSelectedOneStep(
