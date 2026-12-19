@@ -24,7 +24,7 @@ A native Android music player inspired by classic desktop audio players. RetroAm
 
 Built-in themes are original RetroAmp designs. Tube Lamps is a warm vintage theme inspired by glowing vacuum tubes and walnut audio equipment. The Classic Silver theme is an original interpretation of the classic silver/blue desktop-player aesthetic.
 
-The .wsz importer validates and stores compatible ZIP packages. When present, supported classic bitmap assets (main window, transport, seek, volume, balance and numeric sprites) are loaded by the player. Full pixel-perfect mapping of every classic skin window and control is not yet implemented; EQ and Playlist Editor bitmap layouts remain a compatibility milestone.
+The .wsz importer validates and stores compatible ZIP packages. When present, supported classic bitmap assets (main window, transport, seek, volume, balance and numeric sprites) are loaded by the player. The Equalizer window background and Playlist Editor titlebar are also cropped from their documented classic sprite-sheet regions when the source bitmaps are large enough. Full pixel-perfect mapping of every classic skin window and control is not yet implemented.
 
 User-created themes and music collection metadata are stored locally. Imported skin packages remain in private app storage. Music files are not uploaded by RetroAmp.
 
