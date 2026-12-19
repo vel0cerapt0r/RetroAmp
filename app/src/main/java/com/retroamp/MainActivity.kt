@@ -1536,6 +1536,7 @@ private fun ClassicPlaylistWindow(
     val playlistScrollScope = rememberCoroutineScope()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val visibleTracks = PlaylistRules.filterTracks(tracks, searchQuery) { "${it.title} ${it.artist}" }
+    val visibleSelectedCount = visibleTracks.count { it.uri.toString() in selectedUris }
     val visiblePlayingIndex = visibleTracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
     LaunchedEffect(selectedTrack?.uri, visibleTracks) {
@@ -1680,14 +1681,15 @@ private fun ClassicPlaylistWindow(
                         onMoveSelectedTracks(1, selectedUris.toList())
                     }
                     ClassicTool(
-                        if (selectedIndices.size == tracks.size) "NONE" else "ALL",
+                        if (visibleTracks.isNotEmpty() && visibleSelectedCount == visibleTracks.size) "NONE" else "ALL",
                         palette,
-                        enabled = tracks.isNotEmpty(),
+                        enabled = visibleTracks.isNotEmpty(),
                         onClick = {
+                            val updated = PlaylistRules.toggleSelectAll(
+                                selectedUris.toList(), visibleTracks.map { it.uri.toString() }
+                            )
                             selectedUris.clear()
-                            if (selectedIndices.size != tracks.size) {
-                                selectedUris.addAll(PlaylistRules.selectAll(tracks.map { it.uri.toString() }))
-                            }
+                            selectedUris.addAll(updated)
                         }
                     )
                 }
