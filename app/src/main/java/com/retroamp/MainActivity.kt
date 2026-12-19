@@ -1335,11 +1335,11 @@ private fun ClassicPlaylistWindow(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                ClassicTool("ADD", palette, onAddFiles, iconArtwork = addButtonArtwork)
-                ClassicTool("DIR", palette, onAddFolder)
-                ClassicTool("SCAN", palette, onRescan)
+                ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, onClick = onAddFiles)
+                ClassicTool("DIR", palette, onClick = onAddFolder)
+                ClassicTool("SCAN", palette, onClick = onRescan)
                 Spacer(Modifier.weight(1f))
-                ClassicTool("SAVE", palette, onNewPlaylist)
+                ClassicTool("SAVE", palette, onClick = onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
@@ -1388,7 +1388,7 @@ private fun ClassicLibraryWindow(
                 Text("PLAYLISTS & LIBRARIES", color = Color(palette.accent), fontSize = 8.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                ClassicTool("RESCAN", palette, onRescan)
+                ClassicTool("RESCAN", palette, onClick = onRescan)
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth()
                 .background(Color(0xFF080D13)).border(1.dp, Color(0xFF344657))) {
@@ -1516,8 +1516,9 @@ private fun PlaylistRowButton(
 
 @Composable
 private fun ClassicTool(
-    label: String, palette: SkinPalette, onClick: () -> Unit,
-    iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null
+    label: String, palette: SkinPalette,
+    iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    onClick: () -> Unit
 ) {
     Box(
         Modifier
