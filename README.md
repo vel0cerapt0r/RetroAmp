@@ -10,6 +10,12 @@ A native Android music player inspired by classic desktop audio players. RetroAm
 - Add individual audio files with Android's multi-file picker; selected files are remembered
 - Recursive folder scan with a depth and track-count limit
 - Playback using AndroidX Media3 ExoPlayer: play, pause, stop, previous and next
+- Background playback through a foreground MediaSession service, with notification and lock-screen media controls
+- Persisted playback session, queue order, volume, balance, shuffle and repeat state
+- 10-band PCM16 equalizer DSP with preamp, enable/bypass and live response-curve UI
+- Live 16-band spectrum analyzer and PCM waveform display
+- Playlist queue editing: add, remove and reorder tracks while preserving playback state
+- Search across track title, artist and album; elapsed/remaining time display
 - Five original built-in themes: Classic Silver, Dark Retro, Neon, Minimal and Tube Lamps
 - Live skin switching, persistent selected skin and saved user themes
 - Custom skin editor with HEX colors
@@ -24,18 +30,16 @@ A native Android music player inspired by classic desktop audio players. RetroAm
 
 Built-in themes are original RetroAmp designs. Tube Lamps is a warm vintage theme inspired by glowing vacuum tubes and walnut audio equipment. The Classic Silver theme is an original interpretation of the classic silver/blue desktop-player aesthetic.
 
-The .wsz importer validates and stores compatible ZIP packages. When present, supported classic bitmap assets (main window, transport, seek, volume, balance and numeric sprites) are loaded by the player. The Equalizer window background and Playlist Editor titlebar are also cropped from their documented classic sprite-sheet regions when the source bitmaps are large enough. Full pixel-perfect mapping of every classic skin window and control is not yet implemented.
+The .wsz importer validates and stores compatible ZIP packages. When present, supported classic bitmap assets (main window, transport, seek, volume, balance and numeric sprites) are loaded by the player. The Equalizer window background is cropped from `eqmain.bmp`; the Playlist Editor header is assembled from the active corner, centered titlebar and repeated filler sprites in `pledit.bmp`. Sprite regions are bounds-checked, and incomplete sheets fall back to the original RetroAmp chrome instead of being stretched. Full pixel-perfect mapping of every classic skin window and control is not yet implemented.
 
 User-created themes and music collection metadata are stored locally. Imported skin packages remain in private app storage. Music files are not uploaded by RetroAmp.
 
 ## Current limitations / next milestones
 
-- Improve playlist editing: add/remove/reorder tracks, rename and delete collections
-- Complete pixel-perfect `.wsz` rendering for every classic window and control
-- Full player transport: seek bar, elapsed/remaining time, volume, repeat and shuffle
-- 10-band equalizer, presets, bass boost and virtualizer (device capability dependent)
-- Background playback with MediaSession, notification and lock-screen controls
-- Album art, artist/album/genre views, audio visualizations and sleep timer
+- Complete pixel-perfect `.wsz` rendering for every classic window and control, including playlist borders, footer controls and EQ control sprites
+- EQ presets, bass boost and virtualizer (device capability dependent)
+- Album art, artist/album/genre views, audio streaming and sleep timer
+- Import/export playlists and RetroAmp skin packs
 - Import/export playlists and RetroAmp skin packs
 
 ## Build
