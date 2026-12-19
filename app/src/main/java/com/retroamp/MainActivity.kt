@@ -675,12 +675,13 @@ private fun ClassicMenuBar(
 private fun ClassicWindowFrame(
     title: String, palette: SkinPalette, modifier: Modifier = Modifier,
     titleArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    titleBarHeight: androidx.compose.ui.unit.Dp = 20.dp,
     contentArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     content: @Composable () -> Unit
 ) {
     Column(modifier.background(Color(0xFF8A929A)).border(1.dp, Color(0xFFE0E5EA))
         .padding(2.dp).background(Color(0xFF111820)).border(1.dp, Color(0xFF05080B))) {
-        Box(Modifier.fillMaxWidth().height(20.dp)) {
+        Box(Modifier.fillMaxWidth().height(titleBarHeight)) {
             if (titleArtwork != null) Image(titleArtwork, contentDescription = null,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             if (titleArtwork == null) Row(Modifier.fillMaxSize()
@@ -1081,13 +1082,15 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 
 @Composable
 private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, artwork: ByteArray?) {
+    val titleArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerTitlebar) } }
     val backgroundArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerBackground) } }
     val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
-    ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier, contentArtwork = backgroundArtwork) {
+    ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier,
+        titleArtwork = titleArtwork, titleBarHeight = 14.dp, contentArtwork = backgroundArtwork) {
         Column(Modifier.fillMaxSize().background(if (backgroundArtwork == null) Color(0xFF17232F) else Color.Transparent).padding(5.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
