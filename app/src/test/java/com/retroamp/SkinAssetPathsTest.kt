@@ -24,6 +24,14 @@ class SkinAssetPathsTest {
         assertEquals(false, ClassicSkinRegions.playlistTitlebar.fits(92, 85))
     }
 
+    @Test fun playlistActionButtonSpritesHaveClassicDimensions() {
+        assertEquals(ClassicSkinRegion(14, 80, 22, 18), ClassicSkinRegions.playlistAddButton)
+        assertEquals(ClassicSkinRegion(43, 80, 22, 18), ClassicSkinRegions.playlistRemoveButton)
+        assertEquals(true, ClassicSkinRegions.playlistAddButton.fits(280, 186))
+        assertEquals(true, ClassicSkinRegions.playlistRemoveButton.fits(280, 186))
+        assertEquals(false, ClassicSkinRegions.playlistRemoveButton.fits(92, 85))
+    }
+
     @Test fun playlistHeaderCentersTheTitleBetweenFrameCorners() {
         assertEquals(280, ClassicSkinRegions.playlistHeaderWidth)
         assertEquals(20, ClassicSkinRegions.playlistHeaderHeight)
