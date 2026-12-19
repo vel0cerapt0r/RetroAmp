@@ -13,8 +13,10 @@ class SkinAssetPathsTest {
         assertNull(SkinAssetPaths.builtInPath("classic-silver", "unknown.bmp"))
     }
     @Test fun equalizerBackgroundUsesTheClassicWindowRegion() {
-        assertEquals(ClassicSkinRegion(0, 0, 275, 116), ClassicSkinRegions.equalizerBackground)
+        assertEquals(ClassicSkinRegion(0, 14, 275, 102), ClassicSkinRegions.equalizerBackground)
+        assertEquals(ClassicSkinRegion(0, 0, 275, 14), ClassicSkinRegions.equalizerTitlebar)
         assertEquals(true, ClassicSkinRegions.equalizerBackground.fits(275, 116))
+        assertEquals(true, ClassicSkinRegions.equalizerTitlebar.fits(275, 116))
         assertEquals(false, ClassicSkinRegions.equalizerBackground.fits(92, 85))
     }
 
