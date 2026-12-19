@@ -252,4 +252,26 @@ class PlaylistRulesTest {
         )
     }
 
+
+    @Test
+    fun filteredSelectionActionsUseOnlyVisibleTrackIndices() {
+        val all = listOf("hidden-a", "visible-a", "hidden-b", "visible-b")
+        val visible = listOf("visible-a", "visible-b")
+        assertEquals(
+            listOf(1, 3),
+            PlaylistRules.selectedVisibleIndices(all, visible, listOf("hidden-a", "visible-a", "visible-b")) { it }
+        )
+    }
+
+    @Test
+    fun filteredSelectionIgnoresVisibleItemsNotInQueue() {
+        assertEquals(
+            listOf(1),
+            PlaylistRules.selectedVisibleIndices(
+                listOf("hidden", "visible"), listOf("visible", "stale"),
+                listOf("visible", "stale")
+            ) { it }
+        )
+    }
+
 }
