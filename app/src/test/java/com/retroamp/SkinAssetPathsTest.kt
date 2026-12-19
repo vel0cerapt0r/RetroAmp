@@ -24,4 +24,28 @@ class SkinAssetPathsTest {
         assertEquals(false, ClassicSkinRegions.playlistTitlebar.fits(92, 85))
     }
 
+    @Test fun playlistChromeSpritesUseDocumentedRegions() {
+        assertEquals(ClassicSkinRegion(0, 0, 25, 20), ClassicSkinRegions.playlistTopLeftActive)
+        assertEquals(ClassicSkinRegion(127, 0, 25, 20), ClassicSkinRegions.playlistTopFillerActive)
+        assertEquals(ClassicSkinRegion(153, 0, 25, 20), ClassicSkinRegions.playlistTopRightActive)
+        assertEquals(ClassicSkinRegion(0, 42, 12, 29), ClassicSkinRegions.playlistLeftBorder)
+        assertEquals(ClassicSkinRegion(0, 72, 125, 38), ClassicSkinRegions.playlistBottomLeft)
+        assertEquals(ClassicSkinRegion(126, 72, 150, 38), ClassicSkinRegions.playlistBottomRight)
+        assertEquals(ClassicSkinRegion(14, 80, 22, 18), ClassicSkinRegions.playlistAddButton)
+        assertEquals(ClassicSkinRegion(43, 80, 22, 18), ClassicSkinRegions.playlistRemoveButton)
+        assertEquals(ClassicSkinRegion(232, 80, 22, 18), ClassicSkinRegions.playlistListButton)
+        listOf(
+            ClassicSkinRegions.playlistTopLeftActive,
+            ClassicSkinRegions.playlistTopFillerActive,
+            ClassicSkinRegions.playlistTopRightActive,
+            ClassicSkinRegions.playlistLeftBorder,
+            ClassicSkinRegions.playlistBottomLeft,
+            ClassicSkinRegions.playlistBottomRight,
+            ClassicSkinRegions.playlistAddButton,
+            ClassicSkinRegions.playlistRemoveButton,
+            ClassicSkinRegions.playlistListButton
+        ).forEach { assertEquals(true, it.fits(280, 186)) }
+        assertEquals(false, ClassicSkinRegions.playlistBottomRight.fits(280, 100))
+    }
+
 }
