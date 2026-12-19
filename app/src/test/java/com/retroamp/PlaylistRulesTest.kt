@@ -49,6 +49,18 @@ class PlaylistRulesTest {
     }
 
     @Test
+    fun sortingTracksByTitleIsCaseInsensitiveAndKeepsDuplicates() {
+        val tracks = listOf("zebra", "Apple", "apple", "banana")
+        assertEquals(listOf("Apple", "apple", "banana", "zebra"), PlaylistRules.sortTracks(tracks) { it })
+    }
+
+    @Test
+    fun sortingEmptyAndSingleTrackListsIsSafe() {
+        assertEquals(emptyList<String>(), PlaylistRules.sortTracks(emptyList()) { it })
+        assertEquals(listOf("only"), PlaylistRules.sortTracks(listOf("only")) { it })
+    }
+
+    @Test
     fun removingTrackOnlyRemovesRequestedPosition() {
         val tracks = listOf("one", "two", "three")
         assertEquals(listOf("one", "three"), PlaylistRules.removeTrack(tracks, 1))
