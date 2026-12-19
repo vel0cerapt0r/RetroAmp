@@ -108,6 +108,18 @@ object PlaylistRules {
 
     fun selectAll(uris: List<String>): List<String> = uris.distinct()
 
+    fun toggleSelectAll(selectedUris: List<String>, visibleUris: List<String>): List<String> {
+        val visible = visibleUris.distinct()
+        if (visible.isEmpty()) return selectedUris
+        val selected = selectedUris.toMutableSet()
+        if (visible.all { it in selected }) {
+            selected.removeAll(visible.toSet())
+        } else {
+            selected.addAll(visible)
+        }
+        return selectedUris.filter { it in selected } + visible.filter { it in selected && it !in selectedUris }
+    }
+
     fun <T> selectedIndices(tracks: List<T>, selectedUris: List<String>, uriOf: (T) -> String): List<Int> {
         val selected = selectedUris.toSet()
         return tracks.indices.filter { uriOf(tracks[it]) in selected }
