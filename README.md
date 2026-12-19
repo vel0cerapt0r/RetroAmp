@@ -14,8 +14,8 @@ A native Android music player inspired by classic desktop audio players. RetroAm
 - Live skin switching, persistent selected skin and saved user themes
 - Custom skin editor with HEX colors
 - Import foundation for classic .wsz ZIP skin packages, including archive size and path validation
-- Create and save named playlists and music libraries from the current track list
-- Select saved playlists and libraries to display their tracks
+- Create, rename, delete and select named playlists; custom playlists retain their saved track list
+- Saved music libraries resolve against the latest scanned catalog, so newly discovered tracks appear automatically
 - Original generated RetroAmp app icon
 - Android 8.0 (API 26) and newer
 
@@ -30,7 +30,7 @@ User-created themes and music collection metadata are stored locally. Imported s
 ## Current limitations / next milestones
 
 - Improve playlist editing: add/remove/reorder tracks, rename and delete collections
-- Make saved libraries update dynamically from selected folders rather than remain snapshots
+- Full classic `.wsz` bitmap rendering
 - Full classic .wsz bitmap rendering
 - Full player transport: seek bar, elapsed/remaining time, volume, repeat and shuffle
 - 10-band equalizer, presets, bass boost and virtualizer (device capability dependent)
