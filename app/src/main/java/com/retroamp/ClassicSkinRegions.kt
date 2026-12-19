@@ -15,6 +15,21 @@ internal object ClassicSkinRegions {
     // eqmain.bmp stores a 275x14 titlebar followed by a 275x102 display.
     val equalizerTitlebar = ClassicSkinRegion(0, 0, 275, 14)
     val equalizerBackground = ClassicSkinRegion(0, 14, 275, 102)
+    val equalizerPreampTrack = ClassicSkinRegion(21, 38, 14, 63)
+    val equalizerBandTracks = listOf(
+        ClassicSkinRegion(78, 38, 14, 63),
+        ClassicSkinRegion(96, 38, 14, 63),
+        ClassicSkinRegion(114, 38, 14, 63),
+        ClassicSkinRegion(132, 38, 14, 63),
+        ClassicSkinRegion(150, 38, 14, 63),
+        ClassicSkinRegion(168, 38, 14, 63),
+        ClassicSkinRegion(186, 38, 14, 63),
+        ClassicSkinRegion(204, 38, 14, 63),
+        ClassicSkinRegion(222, 38, 14, 63),
+        ClassicSkinRegion(240, 38, 14, 63)
+    )
+    val equalizerSliderThumb = ClassicSkinRegion(0, 164, 11, 11)
+    val equalizerSliderThumbPressed = ClassicSkinRegion(0, 176, 11, 11)
 
     // pledit.bmp stores the active playlist titlebar at this sprite-sheet location.
     val playlistTitlebar = ClassicSkinRegion(26, 0, 100, 20)
