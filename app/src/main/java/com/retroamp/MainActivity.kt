@@ -258,7 +258,7 @@ class MainActivity : ComponentActivity() {
                         onRemoveTrack = ::removeTrack,
                         onRemoveTracks = ::removeTracks,
                         onMoveSelectedTracks = ::moveSelectedTracks,
-                        onSortTracks = ::sortTracksAlphabetically
+                        onSortTracks = ::sortTracks
                     )
                 }
             }
@@ -553,20 +553,20 @@ class MainActivity : ComponentActivity() {
         toast("Removed ${validIndices.size} tracks")
     }
 
-    private fun sortTracksAlphabetically() {
+    private fun sortTracks(mode: PlaylistSortMode) {
         if (tracks.size < 2) return
         val currentId = audioPlayer.currentMediaId()
         val current = tracks.firstOrNull { it.id.toString() == currentId } ?: selectedTrack
         val position = audioPlayer.currentPosition()
         val wasPlaying = audioPlayer.isPlaying()
-        tracks = PlaylistRules.sortTracks(tracks) { it.title }
+        tracks = PlaylistRules.sortTracks(tracks, mode, { it.title }, { it.artist }, { it.durationMs })
         persistPlaybackQueue()
         if (current != null && tracks.any { it.uri == current.uri }) {
             audioPlayer.replaceQueue(tracks, current, position, wasPlaying)
             selectedTrack = current
         }
         persistPlaybackSession()
-        toast("Playlist sorted by title")
+        toast("Playlist sorted by " + mode.name.lowercase())
     }
 
     override fun onPause() {
