@@ -590,7 +590,7 @@ private fun RetroAmpScreen(
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onSortTracks, playlistToggleSkinArtwork
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onSortTracks, playlistToggleSkinArtwork
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
