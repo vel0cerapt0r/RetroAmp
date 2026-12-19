@@ -131,4 +131,40 @@ class PlaylistRulesTest {
         assertEquals(listOf("b", "a"), PlaylistRules.tracksForCollection(playlist, available) { it })
     }
 
+
+    @Test
+    fun movingSelectedTracksUpMovesEachSelectedTrackOneSlotAndKeepsTheirOrder() {
+        val tracks = listOf("a", "b", "c", "d")
+        assertEquals(
+            listOf("b", "c", "a", "d"),
+            PlaylistRules.moveSelectedOneStep(tracks, listOf("b", "c"), -1) { it }
+        )
+    }
+
+    @Test
+    fun movingSelectedTracksDownMovesEachSelectedTrackOneSlotAndKeepsTheirOrder() {
+        val tracks = listOf("a", "b", "c", "d")
+        assertEquals(
+            listOf("a", "d", "b", "c"),
+            PlaylistRules.moveSelectedOneStep(tracks, listOf("b", "c"), 1) { it }
+        )
+    }
+
+    @Test
+    fun movingNonContiguousSelectionPreservesSelectedOrder() {
+        val tracks = listOf("a", "b", "c", "d")
+        assertEquals(
+            listOf("b", "a", "d", "c"),
+            PlaylistRules.moveSelectedOneStep(tracks, listOf("a", "c"), 1) { it }
+        )
+    }
+
+    @Test
+    fun movingSelectionAtBoundaryOrWithUnknownUrisIsSafe() {
+        val tracks = listOf("a", "b", "c")
+        assertEquals(tracks, PlaylistRules.moveSelectedOneStep(tracks, listOf("a"), -1) { it })
+        assertEquals(tracks, PlaylistRules.moveSelectedOneStep(tracks, listOf("missing"), 1) { it })
+        assertEquals(tracks, PlaylistRules.moveSelectedOneStep(tracks, listOf("b"), 0) { it })
+    }
+
 }
