@@ -20,6 +20,34 @@ class SkinAssetPathsTest {
         assertEquals(false, ClassicSkinRegions.equalizerBackground.fits(92, 85))
     }
 
+    @Test fun equalizerSliderSpritesUseClassicSpriteSheetRegions() {
+        assertEquals(ClassicSkinRegion(21, 38, 14, 63), ClassicSkinRegions.equalizerPreampTrack)
+        assertEquals(
+            listOf(
+                ClassicSkinRegion(78, 38, 14, 63),
+                ClassicSkinRegion(96, 38, 14, 63),
+                ClassicSkinRegion(114, 38, 14, 63),
+                ClassicSkinRegion(132, 38, 14, 63),
+                ClassicSkinRegion(150, 38, 14, 63),
+                ClassicSkinRegion(168, 38, 14, 63),
+                ClassicSkinRegion(186, 38, 14, 63),
+                ClassicSkinRegion(204, 38, 14, 63),
+                ClassicSkinRegion(222, 38, 14, 63),
+                ClassicSkinRegion(240, 38, 14, 63)
+            ),
+            ClassicSkinRegions.equalizerBandTracks
+        )
+        assertEquals(ClassicSkinRegion(0, 164, 11, 11), ClassicSkinRegions.equalizerSliderThumb)
+        assertEquals(ClassicSkinRegion(0, 176, 11, 11), ClassicSkinRegions.equalizerSliderThumbPressed)
+        listOf(
+            ClassicSkinRegions.equalizerPreampTrack,
+            *ClassicSkinRegions.equalizerBandTracks.toTypedArray(),
+            ClassicSkinRegions.equalizerSliderThumb,
+            ClassicSkinRegions.equalizerSliderThumbPressed
+        ).forEach { assertEquals(true, it.fits(275, 315)) }
+        assertEquals(false, ClassicSkinRegions.equalizerSliderThumb.fits(92, 85))
+    }
+
     @Test fun playlistTitleUsesItsSpriteSheetRegion() {
         assertEquals(ClassicSkinRegion(26, 0, 100, 20), ClassicSkinRegions.playlistTitlebar)
         assertEquals(true, ClassicSkinRegions.playlistTitlebar.fits(280, 186))
