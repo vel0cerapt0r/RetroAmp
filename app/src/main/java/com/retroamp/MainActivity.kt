@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
                         onCreateCollection = ::createCollection,
                         onSelectCollection = ::selectCollection,
                         onDeleteCollection = ::deleteCollection,
+                        onRenameCollection = ::renameCollection,
                         onMoveTrack = ::moveTrack,
                         onRemoveTrack = ::removeTrack
                     )
@@ -418,6 +419,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun renameCollection(collection: MusicCollection, name: String) {
+        if (collectionStore.rename(collection.id, name)) {
+            collections = collectionStore.all()
+            toast("Playlist renamed")
+        } else {
+            toast("Enter a valid playlist name")
+        }
+    }
+
     private fun selectCollection(collection: MusicCollection) {
         val currentId = audioPlayer.currentMediaId()
         val currentUri = tracks.firstOrNull { it.id.toString() == currentId }?.uri?.toString()
@@ -520,6 +530,7 @@ private fun RetroAmpScreen(
     onImportSkin: () -> Unit, onCreateCollection: (String, Boolean) -> Unit,
     onSelectCollection: (MusicCollection) -> Unit,
     onDeleteCollection: (MusicCollection) -> Unit,
+    onRenameCollection: (MusicCollection, String) -> Unit,
     onMoveTrack: (Int, Int) -> Unit,
     onRemoveTrack: (Int) -> Unit
 ) {
@@ -530,6 +541,8 @@ private fun RetroAmpScreen(
     var showCreateSkin by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
     var pendingDeleteCollection by remember { mutableStateOf<MusicCollection?>(null) }
+    var pendingRenameCollection by remember { mutableStateOf<MusicCollection?>(null) }
+    var renameText by remember { mutableStateOf("") }
     var createAsLibrary by remember { mutableStateOf(false) }
     val palette = selectedSkin.palette
 
@@ -564,7 +577,7 @@ private fun RetroAmpScreen(
                     when (activeWindow) {
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
-                                onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, onRescan)
+                                onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, { pendingRenameCollection = it; renameText = it.name }, onRescan)
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
@@ -612,6 +625,17 @@ private fun RetroAmpScreen(
     }
     if (showCreateSkin) CreateSkinDialog(selectedSkin.palette, { showCreateSkin = false }) { name, colors ->
         onCreateSkin(name, colors); showCreateSkin = false
+    }
+    pendingRenameCollection?.let { collection ->
+        AlertDialog(
+            onDismissRequest = { pendingRenameCollection = null },
+            title = { Text("Rename playlist") },
+            text = { TextField(value = renameText, onValueChange = { renameText = it }, singleLine = true, label = { Text("Playlist name") }) },
+            confirmButton = {
+                TextButton(onClick = { onRenameCollection(collection, renameText); pendingRenameCollection = null }) { Text("SAVE") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRenameCollection = null }) { Text("CANCEL") } }
+        )
     }
     pendingDeleteCollection?.let { collection ->
         AlertDialog(
@@ -1245,7 +1269,7 @@ private fun ClassicLibraryWindow(
     palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?, collections: List<MusicCollection>,
     folderCount: Int, fileCount: Int, onTrackSelected: (Track) -> Unit,
     onSelectCollection: (MusicCollection) -> Unit, onDeleteCollection: (MusicCollection) -> Unit,
-    onRescan: () -> Unit
+    onRenameCollection: (MusicCollection) -> Unit, onRescan: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val filteredTracks = remember(tracks, query) {
@@ -1295,6 +1319,11 @@ private fun ClassicLibraryWindow(
                             modifier = Modifier.weight(1f), maxLines = 1)
                         Text("${collection.trackUris.size}", color = Color(0xFF9BB1C5), fontSize = 8.sp)
                         if (!collection.isLibrary) {
+                            TextButton(
+                                onClick = { onRenameCollection(collection) },
+                                modifier = Modifier.width(34.dp),
+                                contentPadding = PaddingValues(0.dp)
+                            ) { Text("✎", color = Color(0xFFB8D0E6), fontSize = 11.sp) }
                             TextButton(
                                 onClick = { onDeleteCollection(collection) },
                                 modifier = Modifier.width(34.dp),
