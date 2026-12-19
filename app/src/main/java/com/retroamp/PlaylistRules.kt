@@ -35,6 +35,38 @@ object PlaylistRules {
     fun <T> sortTracks(tracks: List<T>, titleOf: (T) -> String): List<T> =
         tracks.sortedBy { titleOf(it).trim().lowercase() }
 
+
+    fun <T> moveSelectedOneStep(
+        tracks: List<T>,
+        selectedUris: List<String>,
+        direction: Int,
+        uriOf: (T) -> String
+    ): List<T> {
+        if (tracks.size < 2 || selectedUris.isEmpty() || direction !in -1..1 || direction == 0) {
+            return tracks
+        }
+        val selected = selectedUris.toSet()
+        val moved = tracks.toMutableList()
+        if (direction < 0) {
+            for (index in 1 until moved.size) {
+                if (uriOf(moved[index]) in selected && uriOf(moved[index - 1]) !in selected) {
+                    val previous = moved[index - 1]
+                    moved[index - 1] = moved[index]
+                    moved[index] = previous
+                }
+            }
+        } else {
+            for (index in moved.size - 2 downTo 0) {
+                if (uriOf(moved[index]) in selected && uriOf(moved[index + 1]) !in selected) {
+                    val next = moved[index + 1]
+                    moved[index + 1] = moved[index]
+                    moved[index] = next
+                }
+            }
+        }
+        return moved
+    }
+
     fun <T> removeTracks(tracks: List<T>, indices: List<Int>): List<T> {
         val removed = indices.filter { it in tracks.indices }.toSet()
         return tracks.filterIndexed { index, _ -> index !in removed }
