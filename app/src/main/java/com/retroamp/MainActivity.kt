@@ -607,7 +607,7 @@ private fun RetroAmpScreen(
     onRemoveTrack: (Int) -> Unit,
     onRemoveTracks: (List<Int>) -> Unit,
     onMoveSelectedTracks: (Int, List<String>) -> Unit,
-    onSortTracks: () -> Unit
+    onSortTracks: (PlaylistSortMode) -> Unit
 ) {
     var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
     var showEqualizerWindow by remember { mutableStateOf(true) }
@@ -1510,7 +1510,7 @@ private fun ClassicPlaylistWindow(
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
     onRemoveTracks: (List<Int>) -> Unit, onMoveSelectedTracks: (Int, List<String>) -> Unit,
-    onSortTracks: () -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
+    onSortTracks: (PlaylistSortMode) -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
@@ -1523,6 +1523,7 @@ private fun ClassicPlaylistWindow(
     val miscButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButton) } }
     val selectionButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButton) } }
     var selectionMode by remember { mutableStateOf(false) }
+    var sortMode by remember { mutableStateOf(PlaylistSortMode.TITLE) }
     val selectedUris = remember { mutableStateListOf<String>() }
     val selectedIndices = PlaylistRules.selectedIndices(tracks, selectedUris) { it.uri.toString() }
     LaunchedEffect(tracks) {
