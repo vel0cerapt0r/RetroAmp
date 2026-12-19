@@ -12,6 +12,9 @@ internal data class ClassicSkinRegion(
 }
 
 internal object ClassicSkinRegions {
+    fun hasCompletePlaylistSpriteSheet(width: Int, height: Int): Boolean =
+        width >= 280 && height >= 186
+
     // eqmain.bmp stores a 275x14 titlebar followed by a 275x102 display.
     val equalizerTitlebar = ClassicSkinRegion(0, 0, 275, 14)
     val equalizerBackground = ClassicSkinRegion(0, 14, 275, 102)
