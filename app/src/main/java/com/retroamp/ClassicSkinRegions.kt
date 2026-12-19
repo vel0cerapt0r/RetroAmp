@@ -12,8 +12,9 @@ internal data class ClassicSkinRegion(
 }
 
 internal object ClassicSkinRegions {
-    // The first 275x116 pixels of eqmain.bmp are the equalizer window background.
-    val equalizerBackground = ClassicSkinRegion(0, 0, 275, 116)
+    // eqmain.bmp stores a 275x14 titlebar followed by a 275x102 display.
+    val equalizerTitlebar = ClassicSkinRegion(0, 0, 275, 14)
+    val equalizerBackground = ClassicSkinRegion(0, 14, 275, 102)
 
     // pledit.bmp stores the active playlist titlebar at this sprite-sheet location.
     val playlistTitlebar = ClassicSkinRegion(26, 0, 100, 20)
