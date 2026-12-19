@@ -1536,9 +1536,11 @@ private fun ClassicPlaylistWindow(
     val playlistScrollScope = rememberCoroutineScope()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val visibleTracks = PlaylistRules.filterTracks(tracks, searchQuery) { "${it.title} ${it.artist}" }
+    val visiblePlayingIndex = visibleTracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
-    LaunchedEffect(selectedTrack?.uri, tracks) {
-        if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
+    LaunchedEffect(selectedTrack?.uri, visibleTracks) {
+        if (visiblePlayingIndex >= 0) playlistState.animateScrollToItem(visiblePlayingIndex)
+        else playlistState.scrollToItem(0)
     }
     ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier, titleArtwork = titleArtwork) {
         Box(Modifier.fillMaxSize().background(Color(0xFF111A24))) {
