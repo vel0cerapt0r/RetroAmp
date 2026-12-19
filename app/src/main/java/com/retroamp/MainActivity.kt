@@ -758,6 +758,37 @@ private fun decodeClassicPlaylistHeader(bytes: ByteArray): androidx.compose.ui.g
     return header.asImageBitmap()
 }
 
+ 
+private fun decodeClassicPlaylistBottomBar(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
+    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val left = ClassicSkinRegions.playlistBottomLeft
+    val right = ClassicSkinRegions.playlistBottomRight
+    if (!left.fits(source.width, source.height) || !right.fits(source.width, source.height)) {
+        source.recycle()
+        return null
+    }
+    val result = android.graphics.Bitmap.createBitmap(
+        ClassicSkinRegions.playlistBottomBarWidth,
+        ClassicSkinRegions.playlistBottomBarHeight,
+        android.graphics.Bitmap.Config.ARGB_8888
+    )
+    val canvas = android.graphics.Canvas(result)
+    canvas.drawBitmap(
+        source,
+        android.graphics.Rect(left.x, left.y, left.x + left.width, left.y + left.height),
+        android.graphics.Rect(0, 0, left.width, left.height),
+        null
+    )
+    canvas.drawBitmap(
+        source,
+        android.graphics.Rect(right.x, right.y, right.x + right.width, right.y + right.height),
+        android.graphics.Rect(left.width + 1, 0, left.width + 1 + right.width, right.height),
+        null
+    )
+    source.recycle()
+    return result.asImageBitmap()
+}
+
 private fun decodeClassicSkinRegion(
     bytes: ByteArray,
     region: ClassicSkinRegion
@@ -1296,6 +1327,7 @@ private fun ClassicPlaylistWindow(
     artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
+    val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val playlistState = rememberLazyListState()
@@ -1305,7 +1337,17 @@ private fun ClassicPlaylistWindow(
         if (playingIndex >= 0) playlistState.animateScrollToItem(playingIndex)
     }
     ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier, titleArtwork = titleArtwork) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF111A24)).padding(4.dp)) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF111A24))) {
+            if (bottomBarArtwork != null) {
+                Image(
+                    bitmap = bottomBarArtwork,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxWidth().height(ClassicSkinRegions.playlistBottomBarHeight.dp)
+                        .align(Alignment.BottomCenter)
+                )
+            }
+            Column(Modifier.fillMaxSize().padding(4.dp)) {
             Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(0xFF304B68), Color(0xFF1B3047))))
                 .padding(horizontal = 5.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1377,6 +1419,7 @@ private fun ClassicPlaylistWindow(
                 Text("${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
                 Text(if (playingIndex >= 0) "▶ PLAYING ${playingIndex + 1}/${tracks.size}" else "STOPPED",
                     color = Color(0xFF91CBA0), fontSize = 7.sp)
+            }
             }
         }
     }
