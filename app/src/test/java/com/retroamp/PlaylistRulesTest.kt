@@ -167,4 +167,43 @@ class PlaylistRulesTest {
         assertEquals(tracks, PlaylistRules.moveSelectedOneStep(tracks, listOf("b"), 0) { it })
     }
 
+
+    @Test
+    fun sortingByArtistIsCaseInsensitiveAndUsesTitleAsTieBreaker() {
+        val tracks = listOf(
+            Track(1, "Zulu", "Beta", "", android.net.Uri.parse("a"), 1L),
+            Track(2, "Bravo", "alpha", "", android.net.Uri.parse("b"), 1L),
+            Track(3, "Alpha", "Alpha", "", android.net.Uri.parse("c"), 1L)
+        )
+        assertEquals(
+            listOf("Alpha", "Bravo", "Zulu"),
+            PlaylistRules.sortTracks(tracks, PlaylistSortMode.ARTIST, { it.title }, { it.artist }, { it.durationMs }).map { it.title }
+        )
+    }
+
+    @Test
+    fun sortingByDurationOrdersShortestFirstAndKeepsTitleTieBreak() {
+        val tracks = listOf(
+            Track(1, "Long", "Artist", "", android.net.Uri.parse("a"), 9000L),
+            Track(2, "Zulu", "Artist", "", android.net.Uri.parse("b"), 3000L),
+            Track(3, "Alpha", "Artist", "", android.net.Uri.parse("c"), 3000L)
+        )
+        assertEquals(
+            listOf("Alpha", "Zulu", "Long"),
+            PlaylistRules.sortTracks(tracks, PlaylistSortMode.DURATION, { it.title }, { it.artist }, { it.durationMs }).map { it.title }
+        )
+    }
+
+    @Test
+    fun sortingByArtistPlacesUnknownArtistsLast() {
+        val tracks = listOf(
+            Track(1, "Known", "Artist", "", android.net.Uri.parse("a"), 1L),
+            Track(2, "Unknown", "", "", android.net.Uri.parse("b"), 1L)
+        )
+        assertEquals(
+            listOf("Known", "Unknown"),
+            PlaylistRules.sortTracks(tracks, PlaylistSortMode.ARTIST, { it.title }, { it.artist }, { it.durationMs }).map { it.title }
+        )
+    }
+
 }
