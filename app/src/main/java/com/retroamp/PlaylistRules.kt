@@ -125,6 +125,20 @@ object PlaylistRules {
         return tracks.indices.filter { uriOf(tracks[it]) in selected }
     }
 
+    fun <T> selectedVisibleIndices(
+        allTracks: List<T>,
+        visibleTracks: List<T>,
+        selectedUris: List<String>,
+        uriOf: (T) -> String
+    ): List<Int> {
+        val selected = selectedUris.toSet()
+        val allIndices = allTracks.withIndex().associate { uriOf(it.value) to it.index }
+        return visibleTracks.mapNotNull { track ->
+            val uri = uriOf(track)
+            if (uri in selected) allIndices[uri] else null
+        }
+    }
+
     fun removeCollection(collections: List<MusicCollection>, id: String): List<MusicCollection> =
         collections.filterNot { it.id == id && !it.isLibrary }
 
