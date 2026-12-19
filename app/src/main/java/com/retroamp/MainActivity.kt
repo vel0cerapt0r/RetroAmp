@@ -1687,7 +1687,7 @@ private fun ClassicPlaylistWindow(
                 )
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
-                ClassicTool("SORT", palette, iconArtwork = miscButtonArtwork, enabled = tracks.size > 1, onClick = onSortTracks)
+                ClassicTool(sortMode.name, palette, iconArtwork = miscButtonArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
                 Spacer(Modifier.weight(1f))
                 ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
