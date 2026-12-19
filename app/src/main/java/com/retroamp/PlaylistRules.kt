@@ -35,6 +35,19 @@ object PlaylistRules {
     fun removeCollection(collections: List<MusicCollection>, id: String): List<MusicCollection> =
         collections.filterNot { it.id == id && !it.isLibrary }
 
+    fun renameCollection(
+        collections: List<MusicCollection>,
+        id: String,
+        newName: String
+    ): List<MusicCollection> {
+        val normalized = normalizedName(newName)
+        if (!isValidName(normalized)) return collections
+        return collections.map { collection ->
+            if (collection.id == id && !collection.isLibrary) collection.copy(name = normalized)
+            else collection
+        }
+    }
+
     fun createCollection(name: String, tracks: List<Track>, isLibrary: Boolean = false): MusicCollection {
         require(isValidName(name)) { "Collection name cannot be empty" }
         return MusicCollection(
