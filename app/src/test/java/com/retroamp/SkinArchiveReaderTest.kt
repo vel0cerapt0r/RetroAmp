@@ -42,6 +42,13 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsArchivesWithoutClassicMainBitmap() {
+        val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello", "other.bmp" to "image")))
+        assertFalse(skin.hasAsset("main.bmp"))
+        assertTrue(skin.assets.keys.any { it.endsWith("other.bmp") })
+    }
+
+    @Test
     fun reportsMissingAssetsWithoutInventingThem() {
         val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello")))
         assertFalse(skin.hasAsset("main.bmp"))
