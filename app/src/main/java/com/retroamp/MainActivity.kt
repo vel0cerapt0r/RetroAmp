@@ -1560,7 +1560,7 @@ private fun ClassicPlaylistWindow(
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
                 Spacer(Modifier.weight(1f))
-                ClassicTool("SAVE", palette, onClick = onNewPlaylist)
+                ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
@@ -1758,7 +1758,7 @@ private fun ClassicTool(
                 "REM" -> "Remove currently playing track"
                 "DIR" -> "Add music folder"
                 "SCAN" -> "Rescan music library"
-                "SAVE" -> "Create playlist"
+                "NEW" -> "Create playlist"
                 else -> label
             } }
             .padding(horizontal = 7.dp, vertical = 5.dp),
