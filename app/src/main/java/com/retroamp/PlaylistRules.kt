@@ -35,6 +35,17 @@ object PlaylistRules {
     fun <T> sortTracks(tracks: List<T>, titleOf: (T) -> String): List<T> =
         tracks.sortedBy { titleOf(it).trim().lowercase() }
 
+    fun toggleSelection(selectedUris: List<String>, uri: String): List<String> =
+        if (uri in selectedUris) selectedUris.filterNot { it == uri }
+        else selectedUris + uri
+
+    fun selectAll(uris: List<String>): List<String> = uris.distinct()
+
+    fun <T> selectedIndices(tracks: List<T>, selectedUris: List<String>, uriOf: (T) -> String): List<Int> {
+        val selected = selectedUris.toSet()
+        return tracks.indices.filter { uriOf(tracks[it]) in selected }
+    }
+
     fun removeCollection(collections: List<MusicCollection>, id: String): List<MusicCollection> =
         collections.filterNot { it.id == id && !it.isLibrary }
 
