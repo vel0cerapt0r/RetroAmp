@@ -32,6 +32,9 @@ object PlaylistRules {
     fun <T> removeTrack(tracks: List<T>, index: Int): List<T> =
         if (index in tracks.indices) tracks.filterIndexed { itemIndex, _ -> itemIndex != index } else tracks
 
+    fun <T> sortTracks(tracks: List<T>, titleOf: (T) -> String): List<T> =
+        tracks.sortedBy { titleOf(it).trim().lowercase() }
+
     fun removeCollection(collections: List<MusicCollection>, id: String): List<MusicCollection> =
         collections.filterNot { it.id == id && !it.isLibrary }
 
