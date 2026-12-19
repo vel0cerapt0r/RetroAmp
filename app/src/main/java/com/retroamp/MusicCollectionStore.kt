@@ -32,10 +32,8 @@ class MusicCollectionStore(context: Context) {
         return collection
     }
 
-    fun tracks(collection: MusicCollection, available: List<Track>): List<Track> {
-        val byUri = available.associateBy { it.uri.toString() }
-        return collection.trackUris.mapNotNull(byUri::get)
-    }
+    fun tracks(collection: MusicCollection, available: List<Track>): List<Track> =
+        PlaylistRules.tracksForCollection(collection, available) { it.uri.toString() }
 
     private fun read(): List<MusicCollection> = runCatching {
         val array = JSONArray(prefs.getString(KEY_COLLECTIONS, "[]") ?: "[]")
