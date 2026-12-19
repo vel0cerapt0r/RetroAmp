@@ -53,4 +53,25 @@ class PlaylistRulesTest {
         val tracks = listOf("one", "two", "three")
         assertEquals(listOf("one", "three"), PlaylistRules.removeTrack(tracks, 1))
     }
+    @Test
+    fun renamingCustomCollectionTrimsAndPreservesItsTracks() {
+        val playlist = MusicCollection("p1", "Old name", listOf("a", "b"), false)
+        val renamed = PlaylistRules.renameCollection(listOf(playlist), "p1", "  New name  ")
+        assertEquals(MusicCollection("p1", "New name", listOf("a", "b"), false), renamed.single())
+    }
+
+    @Test
+    fun renamingLibraryOrUnknownCollectionLeavesCollectionsUnchanged() {
+        val library = MusicCollection("l1", "All music", emptyList(), true)
+        val collections = listOf(library)
+        assertEquals(collections, PlaylistRules.renameCollection(collections, "l1", "Changed"))
+        assertEquals(collections, PlaylistRules.renameCollection(collections, "missing", "Changed"))
+    }
+
+    @Test
+    fun renamingWithBlankNameLeavesCollectionsUnchanged() {
+        val playlist = MusicCollection("p1", "Old name", emptyList(), false)
+        assertEquals(listOf(playlist), PlaylistRules.renameCollection(listOf(playlist), "p1", "   "))
+    }
+
 }
