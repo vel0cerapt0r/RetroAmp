@@ -62,6 +62,15 @@ class SkinAssetPathsTest {
         assertEquals(false, ClassicSkinRegions.playlistRemoveButton.fits(92, 85))
     }
 
+    @Test fun playlistBottomBarUsesAdjacentLeftAndRightSprites() {
+        assertEquals(276, ClassicSkinRegions.playlistBottomBarWidth)
+        assertEquals(38, ClassicSkinRegions.playlistBottomBarHeight)
+        assertEquals(ClassicSkinRegion(0, 72, 125, 38), ClassicSkinRegions.playlistBottomLeft)
+        assertEquals(ClassicSkinRegion(126, 72, 150, 38), ClassicSkinRegions.playlistBottomRight)
+        assertEquals(true, ClassicSkinRegions.playlistBottomLeft.fits(280, 186))
+        assertEquals(true, ClassicSkinRegions.playlistBottomRight.fits(280, 186))
+    }
+
     @Test fun playlistHeaderCentersTheTitleBetweenFrameCorners() {
         assertEquals(280, ClassicSkinRegions.playlistHeaderWidth)
         assertEquals(20, ClassicSkinRegions.playlistHeaderHeight)
