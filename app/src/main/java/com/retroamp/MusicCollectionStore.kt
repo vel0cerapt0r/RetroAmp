@@ -10,16 +10,30 @@ class MusicCollectionStore(context: Context) {
 
     fun all(): List<MusicCollection> = read()
 
+    fun remove(id: String): Boolean {
+        val current = read()
+        val updated = PlaylistRules.removeCollection(current, id)
+        if (updated.size == current.size) return false
+        save(updated)
+        return true
+    }
+
+    fun rename(id: String, newName: String): Boolean {
+        val current = read()
+        val updated = PlaylistRules.renameCollection(current, id, newName)
+        if (updated == current) return false
+        save(updated)
+        return true
+    }
+
     fun create(name: String, tracks: List<Track>, isLibrary: Boolean): MusicCollection {
         val collection = PlaylistRules.createCollection(name, tracks, isLibrary)
         save(read() + collection)
         return collection
     }
 
-    fun tracks(collection: MusicCollection, available: List<Track>): List<Track> {
-        val byUri = available.associateBy { it.uri.toString() }
-        return collection.trackUris.mapNotNull(byUri::get)
-    }
+    fun tracks(collection: MusicCollection, available: List<Track>): List<Track> =
+        PlaylistRules.tracksForCollection(collection, available) { it.uri.toString() }
 
     private fun read(): List<MusicCollection> = runCatching {
         val array = JSONArray(prefs.getString(KEY_COLLECTIONS, "[]") ?: "[]")

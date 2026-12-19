@@ -14,7 +14,7 @@ class AudioPlayer(
     private val onStateChanged: () -> Unit = {}
 ) {
     private var controller: MediaController? = null
-    private var pendingAction: ((MediaController) -> Unit)? = null
+    private val pendingActions = PendingControllerActions<MediaController>()
     private val future = MediaController.Builder(
         context,
         SessionToken(context, ComponentName(context, PlaybackService::class.java))
@@ -29,8 +29,7 @@ class AudioPlayer(
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = onStateChanged()
                     override fun onPlaybackStateChanged(playbackState: Int) = onStateChanged()
                 })
-                pendingAction?.invoke(connected)
-                pendingAction = null
+                pendingActions.drainInto(connected)
                 onStateChanged()
             }
         }, ContextCompat.getMainExecutor(context))
@@ -38,7 +37,7 @@ class AudioPlayer(
 
     private fun withController(action: (MediaController) -> Unit) {
         val active = controller
-        if (active != null) action(active) else pendingAction = action
+        if (active != null) action(active) else pendingActions.enqueue(action)
     }
 
     fun play(queue: List<Track>, selected: Track) {
@@ -63,6 +62,35 @@ class AudioPlayer(
         }
     }
 
+    fun replaceQueue(queue: List<Track>, selected: Track, positionMs: Long, resumePlayback: Boolean) {
+        if (queue.isEmpty()) return
+        val startIndex = PlaybackQueueRules.startIndex(queue.map { it.id.toString() }, selected.id.toString())
+        val items = queue.map { track ->
+            MediaItem.Builder()
+                .setMediaId(track.id.toString())
+                .setUri(track.uri)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .setAlbumTitle(track.album)
+                        .build()
+                )
+                .build()
+        }
+        withController {
+            val modes = PlaybackQueueRules.modeSnapshot(
+                shuffleEnabled = it.shuffleModeEnabled,
+                repeatAll = it.repeatMode == Player.REPEAT_MODE_ALL
+            )
+            it.setMediaItems(items, startIndex, positionMs.coerceAtLeast(0L))
+            it.prepare()
+            it.shuffleModeEnabled = modes.shuffleEnabled
+            it.repeatMode = if (modes.repeatAll) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+            if (resumePlayback) it.play() else it.pause()
+        }
+    }
+
     fun toggle() = withController { if (it.isPlaying) it.pause() else it.play() }
 
     fun previous() = withController {
@@ -77,12 +105,20 @@ class AudioPlayer(
         }
     }
 
+    fun resume() = withController { it.play() }
+
+    fun pause() = withController { it.pause() }
+
     fun stop() = withController {
         it.pause()
         it.seekTo(0L)
     }
 
+    fun clearQueue() = withController { it.clearMediaItems() }
+
+    fun isControllerConnected(): Boolean = controller != null
     fun currentIndex(): Int = controller?.currentMediaItemIndex ?: 0
+    fun currentMediaId(): String? = controller?.currentMediaItem?.mediaId
     fun isPlaying(): Boolean = controller?.isPlaying == true
     fun currentPosition(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
     fun duration(): Long = controller?.duration?.takeIf { it > 0L } ?: 0L
@@ -110,7 +146,7 @@ class AudioPlayer(
     }
 
     fun release() {
-        pendingAction = null
+        pendingActions.clear()
         val active = controller
         controller = null
         if (active != null) {
