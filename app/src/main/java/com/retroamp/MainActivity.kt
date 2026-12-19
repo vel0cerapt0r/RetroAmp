@@ -561,6 +561,7 @@ private fun RetroAmpScreen(
     onRenameCollection: (MusicCollection, String) -> Unit,
     onMoveTrack: (Int, Int) -> Unit,
     onRemoveTrack: (Int) -> Unit,
+    onRemoveTracks: (List<Int>) -> Unit,
     onSortTracks: () -> Unit
 ) {
     var activeWindow by remember { mutableStateOf(RetroAmpWindow.PLAYLIST) }
@@ -1463,7 +1464,7 @@ private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
-    onSortTracks: () -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
+    onRemoveTracks: (List<Int>) -> Unit, onSortTracks: () -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
     val bottomBarArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistBottomBar) }
