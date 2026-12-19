@@ -190,7 +190,7 @@ class PlaylistRulesTest {
         )
         assertEquals(
             listOf("Alpha", "Zulu", "Long"),
-            PlaylistRules.sortTracks(tracks, PlaylistSortMode.DURATION, { it.title }, { it.artist }, { it.durationMs }).map { it.title }
+            PlaylistRules.sortTracks(tracks, PlaylistSortMode.DURATION, { it.first }, { it.second }, { it.third }).map { it.first }
         )
     }
 
