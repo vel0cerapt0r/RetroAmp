@@ -79,6 +79,18 @@ class PlaylistRulesTest {
     }
 
     @Test
+    fun bulkRemovalUsesOriginalIndicesAndIgnoresInvalidIndices() {
+        val tracks = listOf("a", "b", "c", "d", "e")
+        assertEquals(listOf("a", "c", "e"), PlaylistRules.removeTracks(tracks, listOf(3, 1, 99, -1)))
+    }
+
+    @Test
+    fun bulkRemovalWithNoValidIndicesLeavesTracksUnchanged() {
+        val tracks = listOf("a", "b")
+        assertEquals(tracks, PlaylistRules.removeTracks(tracks, listOf(-1, 2)))
+    }
+
+    @Test
     fun removingTrackOnlyRemovesRequestedPosition() {
         val tracks = listOf("one", "two", "three")
         assertEquals(listOf("one", "three"), PlaylistRules.removeTrack(tracks, 1))
