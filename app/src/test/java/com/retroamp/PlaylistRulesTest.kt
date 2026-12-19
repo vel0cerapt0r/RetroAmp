@@ -202,7 +202,7 @@ class PlaylistRulesTest {
         )
         assertEquals(
             listOf("Known", "Unknown"),
-            PlaylistRules.sortTracks(tracks, PlaylistSortMode.ARTIST, { it.title }, { it.artist }, { it.durationMs }).map { it.title }
+            PlaylistRules.sortTracks(tracks, PlaylistSortMode.ARTIST, { it.first }, { it.second }, { it.third }).map { it.first }
         )
     }
 
