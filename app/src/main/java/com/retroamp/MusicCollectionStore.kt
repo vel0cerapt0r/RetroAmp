@@ -18,6 +18,14 @@ class MusicCollectionStore(context: Context) {
         return true
     }
 
+    fun rename(id: String, newName: String): Boolean {
+        val current = read()
+        val updated = PlaylistRules.renameCollection(current, id, newName)
+        if (updated == current) return false
+        save(updated)
+        return true
+    }
+
     fun create(name: String, tracks: List<Track>, isLibrary: Boolean): MusicCollection {
         val collection = PlaylistRules.createCollection(name, tracks, isLibrary)
         save(read() + collection)
