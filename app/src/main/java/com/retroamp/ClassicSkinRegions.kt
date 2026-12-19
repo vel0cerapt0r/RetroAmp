@@ -17,6 +17,9 @@ internal object ClassicSkinRegions {
 
     // pledit.bmp stores the active playlist titlebar at this sprite-sheet location.
     val playlistTitlebar = ClassicSkinRegion(26, 0, 100, 20)
+    val playlistHeaderWidth = 280
+    val playlistHeaderHeight = 20
+    val playlistTitlebarDisplayX = (playlistHeaderWidth - playlistTitlebar.width) / 2
 
     // Active playlist frame pieces; these are tiles/sprites, not a single stretched background.
     val playlistTopLeftActive = ClassicSkinRegion(0, 0, 25, 20)
