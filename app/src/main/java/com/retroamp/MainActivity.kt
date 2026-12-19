@@ -504,9 +504,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun removeTracks(indices: List<Int>) {
-        val uniqueIndices = indices.distinct()
-        uniqueIndices.sortedDescending().forEach { index -> removeTrack(index) }
-        toast("Removed ${uniqueIndices.size} tracks")
+        val validIndices = indices.distinct().filter { it in tracks.indices }
+        if (validIndices.isEmpty()) return
+        val removedUris = validIndices.map { tracks[it].uri }.toSet()
+        val currentId = audioPlayer.currentMediaId()
+        val current = tracks.firstOrNull { it.id.toString() == currentId } ?: selectedTrack
+        val position = audioPlayer.currentPosition()
+        val wasPlaying = audioPlayer.isPlaying()
+        val nextTracks = PlaylistRules.removeTracks(tracks, validIndices)
+        tracks = nextTracks
+        persistPlaybackQueue()
+
+        if (nextTracks.isEmpty()) {
+            audioPlayer.clearQueue()
+            selectedTrack = null
+            playing = false
+            playbackPositionMs = 0L
+            playbackDurationMs = 0L
+            playbackSessionStore.clear()
+        } else if (current != null && current.uri !in removedUris) {
+            audioPlayer.replaceQueue(nextTracks, current, position, wasPlaying)
+            selectedTrack = current
+        } else {
+            val nextIndex = validIndices.min().coerceAtMost(nextTracks.lastIndex)
+            val next = nextTracks[nextIndex]
+            selectedTrack = next
+            audioPlayer.play(nextTracks, next)
+            playing = true
+        }
+        persistPlaybackSession()
+        toast("Removed ${validIndices.size} tracks")
     }
 
     private fun sortTracksAlphabetically() {
@@ -1608,6 +1635,19 @@ private fun ClassicPlaylistWindow(
                         } else if (playingIndex >= 0) onRemoveTrack(playingIndex)
                     }
                 )
+                if (selectionMode) {
+                    ClassicTool(
+                        if (selectedIndices.size == tracks.size) "NONE" else "ALL",
+                        palette,
+                        enabled = tracks.isNotEmpty(),
+                        onClick = {
+                            selectedUris.clear()
+                            if (selectedIndices.size != tracks.size) {
+                                selectedUris.addAll(PlaylistRules.selectAll(tracks.map { it.uri.toString() }))
+                            }
+                        }
+                    )
+                }
                 ClassicTool(
                     if (selectionMode) "DONE" else "SEL", palette,
                     iconArtwork = selectionButtonArtwork,
@@ -1821,6 +1861,8 @@ private fun ClassicTool(
                 "REM" -> "Remove selected tracks"
                 "SEL" -> "Enter multi-select mode"
                 "DONE" -> "Exit multi-select mode"
+                "ALL" -> "Select all playlist tracks"
+                "NONE" -> "Clear playlist selection"
                 "DIR" -> "Add music folder"
                 "SCAN" -> "Rescan music library"
                 "SORT" -> "Sort playlist by title"
