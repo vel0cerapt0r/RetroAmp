@@ -1778,6 +1778,7 @@ private fun ClassicTool(
                 "REM" -> "Remove selected track"
                 "DIR" -> "Add music folder"
                 "SCAN" -> "Rescan music library"
+                "SORT" -> "Sort playlist by title"
                 "NEW" -> "Create playlist"
                 else -> label
             } }
