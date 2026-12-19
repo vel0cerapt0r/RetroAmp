@@ -37,6 +37,12 @@ object PlaylistRules {
     fun <T> sortTracks(tracks: List<T>, titleOf: (T) -> String): List<T> =
         tracks.sortedBy { titleOf(it).trim().lowercase() }
 
+    fun <T> filterTracks(tracks: List<T>, query: String, searchableTextOf: (T) -> String): List<T> {
+        val normalizedQuery = query.trim().lowercase()
+        if (normalizedQuery.isBlank()) return tracks
+        return tracks.filter { searchableTextOf(it).lowercase().contains(normalizedQuery) }
+    }
+
     fun <T> sortTracks(
         tracks: List<T>,
         mode: PlaylistSortMode,
