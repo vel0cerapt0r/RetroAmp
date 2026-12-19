@@ -1647,7 +1647,7 @@ private fun ClassicPlaylistWindow(
                             scrollFraction = PlaylistScrollMath.fraction(
                                 playlistState.firstVisibleItemIndex, visibleTracks.size
                             ),
-                            itemCount = tracks.size,
+                            itemCount = visibleTracks.size,
                             onScrollToFraction = { fraction ->
                                 playlistScrollScope.launch {
                                     playlistState.scrollToItem(
