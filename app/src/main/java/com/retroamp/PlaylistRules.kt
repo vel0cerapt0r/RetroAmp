@@ -48,6 +48,16 @@ object PlaylistRules {
         }
     }
 
+    fun <T> tracksForCollection(
+        collection: MusicCollection,
+        available: List<T>,
+        uriOf: (T) -> String
+    ): List<T> {
+        if (collection.isLibrary) return available
+        val byUri = available.associateBy(uriOf)
+        return collection.trackUris.mapNotNull(byUri::get)
+    }
+
     fun createCollection(name: String, tracks: List<Track>, isLibrary: Boolean = false): MusicCollection {
         require(isValidName(name)) { "Collection name cannot be empty" }
         return MusicCollection(
