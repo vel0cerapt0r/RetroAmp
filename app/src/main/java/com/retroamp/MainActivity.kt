@@ -1544,6 +1544,10 @@ private fun ClassicPlaylistWindow(
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val visibleTracks = PlaylistRules.filterTracks(tracks, searchQuery) { "${it.title} ${it.artist}" }
     val visibleSelectedCount = visibleTracks.count { it.uri.toString() in selectedUris }
+    val visibleSelectedUris = visibleTracks.map { it.uri.toString() }.filter { it in selectedUris }
+    val visibleSelectedIndices = PlaylistRules.selectedVisibleIndices(
+        tracks, visibleTracks, selectedUris.toList()
+    ) { it.uri.toString() }
     val visiblePlayingIndex = visibleTracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
     LaunchedEffect(selectedTrack?.uri, visibleTracks) {
@@ -1694,21 +1698,21 @@ private fun ClassicPlaylistWindow(
                 ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, onClick = onAddFiles)
                 ClassicTool(
                     "REM", palette, iconArtwork = removeButtonArtwork,
-                    enabled = if (selectionMode) selectedIndices.isNotEmpty() else playingIndex >= 0,
+                    enabled = if (selectionMode) visibleSelectedIndices.isNotEmpty() else playingIndex >= 0,
                     onClick = {
                         if (selectionMode) {
-                            onRemoveTracks(selectedIndices)
+                            onRemoveTracks(visibleSelectedIndices)
                             selectedUris.clear()
                             selectionMode = false
                         } else if (playingIndex >= 0) onRemoveTrack(playingIndex)
                     }
                 )
                 if (selectionMode) {
-                    ClassicTool("UP", palette, enabled = selectedIndices.any { it > 0 && tracks[it - 1].uri.toString() !in selectedUris }) {
-                        onMoveSelectedTracks(-1, selectedUris.toList())
+                    ClassicTool("UP", palette, enabled = visibleSelectedIndices.any { it > 0 && tracks[it - 1].uri.toString() !in selectedUris }) {
+                        onMoveSelectedTracks(-1, visibleSelectedUris)
                     }
-                    ClassicTool("DOWN", palette, enabled = selectedIndices.any { it < tracks.lastIndex && tracks[it + 1].uri.toString() !in selectedUris }) {
-                        onMoveSelectedTracks(1, selectedUris.toList())
+                    ClassicTool("DOWN", palette, enabled = visibleSelectedIndices.any { it < tracks.lastIndex && tracks[it + 1].uri.toString() !in selectedUris }) {
+                        onMoveSelectedTracks(1, visibleSelectedUris)
                     }
                     ClassicTool(
                         if (visibleTracks.isNotEmpty() && visibleSelectedCount == visibleTracks.size) "NONE" else "ALL",
