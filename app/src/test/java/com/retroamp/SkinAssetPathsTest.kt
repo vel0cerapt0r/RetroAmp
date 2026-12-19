@@ -24,6 +24,12 @@ class SkinAssetPathsTest {
         assertEquals(false, ClassicSkinRegions.playlistTitlebar.fits(92, 85))
     }
 
+    @Test fun playlistHeaderCentersTheTitleBetweenFrameCorners() {
+        assertEquals(280, ClassicSkinRegions.playlistHeaderWidth)
+        assertEquals(20, ClassicSkinRegions.playlistHeaderHeight)
+        assertEquals(90, ClassicSkinRegions.playlistTitlebarDisplayX)
+    }
+
     @Test fun playlistChromeSpritesUseDocumentedRegions() {
         assertEquals(ClassicSkinRegion(0, 0, 25, 20), ClassicSkinRegions.playlistTopLeftActive)
         assertEquals(ClassicSkinRegion(127, 0, 25, 20), ClassicSkinRegions.playlistTopFillerActive)
