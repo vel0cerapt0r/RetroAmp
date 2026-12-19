@@ -1380,10 +1380,12 @@ private fun ClassicPlaylistSideRail(
     tileArtwork: androidx.compose.ui.graphics.ImageBitmap,
     modifier: Modifier = Modifier,
     thumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    pressedThumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     scrollFraction: Float = 0f,
     itemCount: Int = 0,
     onScrollToFraction: (Float) -> Unit = {}
 ) {
+    var dragging by remember { mutableStateOf(false) }
     val updateScroll by rememberUpdatedState(onScrollToFraction)
     Canvas(modifier.fillMaxHeight()
         .pointerInput(itemCount) {
@@ -1394,8 +1396,11 @@ private fun ClassicPlaylistSideRail(
         .pointerInput(itemCount) {
             detectDragGestures(
                 onDragStart = { point ->
+                    dragging = true
                     updateScroll((point.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
-                }
+                },
+                onDragEnd = { dragging = false },
+                onDragCancel = { dragging = false }
             ) { change, _ ->
                 updateScroll((change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
                 change.consume()
@@ -1412,13 +1417,14 @@ private fun ClassicPlaylistSideRail(
             )
             y += tileHeight
         }
-        if (thumbArtwork != null && size.height > 0f) {
-            val thumbWidth = thumbArtwork.width.dp.toPx()
-            val thumbHeight = thumbArtwork.height.dp.toPx()
+        val activeThumb = if (dragging) pressedThumbArtwork ?: thumbArtwork else thumbArtwork
+        if (activeThumb != null && size.height > 0f) {
+            val thumbWidth = activeThumb.width.dp.toPx()
+            val thumbHeight = activeThumb.height.dp.toPx()
             val thumbX = 5.dp.toPx()
             val thumbY = (size.height - thumbHeight).coerceAtLeast(0f) * scrollFraction.coerceIn(0f, 1f)
             drawImage(
-                thumbArtwork,
+                activeThumb,
                 dstOffset = IntOffset(thumbX.toInt(), thumbY.toInt()),
                 dstSize = IntSize(thumbWidth.toInt(), thumbHeight.toInt())
             )
@@ -1438,6 +1444,7 @@ private fun ClassicPlaylistWindow(
     val leftBorderArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistLeftBorder) } }
     val rightRailArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistRightRail) }
     val scrollbarThumbArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistScrollbarThumb) } }
+    val scrollbarThumbPressedArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistScrollbarThumbPressed) } }
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val playlistState = rememberLazyListState()
@@ -1527,6 +1534,7 @@ private fun ClassicPlaylistWindow(
                             rightRailArtwork,
                             Modifier.width(ClassicSkinRegions.playlistRightRailWidth.dp),
                             thumbArtwork = scrollbarThumbArtwork,
+                            pressedThumbArtwork = scrollbarThumbPressedArtwork,
                             scrollFraction = PlaylistScrollMath.fraction(
                                 playlistState.firstVisibleItemIndex, tracks.size
                             ),
