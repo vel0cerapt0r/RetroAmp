@@ -1259,6 +1259,8 @@ private fun ClassicPlaylistWindow(
     artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
     val titleArtwork = remember(artwork) { artwork?.let(::decodeClassicPlaylistHeader) }
+    val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
+    val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val playlistState = rememberLazyListState()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
@@ -1319,7 +1321,7 @@ private fun ClassicPlaylistWindow(
                                 PlaylistRowButton("▼", enabled = index < tracks.lastIndex, palette = palette) {
                                     onMoveTrack(index, index + 1)
                                 }
-                                PlaylistRowButton("×", enabled = true, destructive = true, palette = palette) {
+                                PlaylistRowButton("×", enabled = true, destructive = true, palette = palette, iconArtwork = removeButtonArtwork) {
                                     onRemoveTrack(index)
                                 }
                             }
@@ -1328,7 +1330,7 @@ private fun ClassicPlaylistWindow(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                ClassicTool("ADD", palette, onAddFiles)
+                ClassicTool("ADD", palette, onAddFiles, iconArtwork = addButtonArtwork)
                 ClassicTool("DIR", palette, onAddFolder)
                 ClassicTool("SCAN", palette, onRescan)
                 Spacer(Modifier.weight(1f))
@@ -1473,6 +1475,7 @@ private fun PlaylistRowButton(
     enabled: Boolean,
     palette: SkinPalette,
     destructive: Boolean = false,
+    iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     onClick: () -> Unit
 ) {
     val foreground = when {
@@ -1499,13 +1502,18 @@ private fun PlaylistRowButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = foreground, fontSize = 9.sp,
+        if (iconArtwork != null) Image(iconArtwork, contentDescription = null,
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        else Text(label, color = foreground, fontSize = 9.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
 
 @Composable
-private fun ClassicTool(label: String, palette: SkinPalette, onClick: () -> Unit) {
+private fun ClassicTool(
+    label: String, palette: SkinPalette, onClick: () -> Unit,
+    iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null
+) {
     Box(
         Modifier
             .background(
@@ -1518,13 +1526,17 @@ private fun ClassicTool(label: String, palette: SkinPalette, onClick: () -> Unit
             .padding(horizontal = 7.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            label,
-            color = Color(palette.accent),
-            fontSize = 8.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (iconArtwork != null) Image(iconArtwork, contentDescription = null,
+                modifier = Modifier.size(22.dp, 18.dp), contentScale = ContentScale.FillBounds)
+            Text(
+                label,
+                color = Color(palette.accent),
+                fontSize = 8.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+            )
+        }
     }
 }
 
