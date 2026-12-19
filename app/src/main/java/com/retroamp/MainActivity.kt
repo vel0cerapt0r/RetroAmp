@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var musicLibrary: MusicLibrary
@@ -1378,9 +1380,27 @@ private fun ClassicPlaylistSideRail(
     tileArtwork: androidx.compose.ui.graphics.ImageBitmap,
     modifier: Modifier = Modifier,
     thumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
-    scrollFraction: Float = 0f
+    scrollFraction: Float = 0f,
+    itemCount: Int = 0,
+    onScrollToFraction: (Float) -> Unit = {}
 ) {
-    Canvas(modifier.fillMaxHeight()) {
+    val updateScroll by rememberUpdatedState(onScrollToFraction)
+    Canvas(modifier.fillMaxHeight()
+        .pointerInput(itemCount) {
+            detectTapGestures { point ->
+                updateScroll((point.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+            }
+        }
+        .pointerInput(itemCount) {
+            detectDragGestures(
+                onDragStart = { point ->
+                    updateScroll((point.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+                }
+            ) { change, _ ->
+                updateScroll((change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+                change.consume()
+            }
+        }) {
         val tileHeight = ClassicSkinRegions.playlistSideRailTileHeight.dp.toPx()
         val tileWidth = size.width.toInt().coerceAtLeast(1)
         var y = 0f
@@ -1421,6 +1441,7 @@ private fun ClassicPlaylistWindow(
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val playlistState = rememberLazyListState()
+    val playlistScrollScope = rememberCoroutineScope()
     val playingIndex = tracks.indexOfFirst { it.uri == selectedTrack?.uri }
     val totalDuration = PlaylistDurationDisplay.format(tracks.sumOf { it.durationMs.coerceAtLeast(0L) })
     LaunchedEffect(selectedTrack?.uri, tracks) {
@@ -1506,10 +1527,17 @@ private fun ClassicPlaylistWindow(
                             rightRailArtwork,
                             Modifier.width(ClassicSkinRegions.playlistRightRailWidth.dp),
                             thumbArtwork = scrollbarThumbArtwork,
-                            scrollFraction = if (tracks.size > 1) {
-                                (playlistState.firstVisibleItemIndex.toFloat() /
-                                    (tracks.size - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
-                            } else 0f
+                            scrollFraction = PlaylistScrollMath.fraction(
+                                playlistState.firstVisibleItemIndex, tracks.size
+                            ),
+                            itemCount = tracks.size,
+                            onScrollToFraction = { fraction ->
+                                playlistScrollScope.launch {
+                                    playlistState.scrollToItem(
+                                        PlaylistScrollMath.targetIndex(fraction, tracks.size)
+                                    )
+                                }
+                            }
                         )
                     }
                 }
