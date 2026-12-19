@@ -12,4 +12,16 @@ class SkinAssetPathsTest {
         assertNull(SkinAssetPaths.builtInPath("dark-retro", "main.bmp"))
         assertNull(SkinAssetPaths.builtInPath("classic-silver", "unknown.bmp"))
     }
+    @Test fun equalizerBackgroundUsesTheClassicWindowRegion() {
+        assertEquals(ClassicSkinRegion(0, 0, 275, 116), ClassicSkinRegions.equalizerBackground)
+        assertEquals(true, ClassicSkinRegions.equalizerBackground.fits(275, 116))
+        assertEquals(false, ClassicSkinRegions.equalizerBackground.fits(92, 85))
+    }
+
+    @Test fun playlistTitleUsesItsSpriteSheetRegion() {
+        assertEquals(ClassicSkinRegion(26, 0, 100, 20), ClassicSkinRegions.playlistTitlebar)
+        assertEquals(true, ClassicSkinRegions.playlistTitlebar.fits(280, 186))
+        assertEquals(false, ClassicSkinRegions.playlistTitlebar.fits(92, 85))
+    }
+
 }
