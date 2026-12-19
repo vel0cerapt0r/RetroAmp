@@ -206,7 +206,6 @@ class PlaylistRulesTest {
         )
     }
 
-}
 
     @Test
     fun filteringPlaylistMatchesTitleAndArtistCaseInsensitively() {
@@ -227,3 +226,5 @@ class PlaylistRulesTest {
         assertEquals(tracks, PlaylistRules.filterTracks(tracks, "   ") { it })
         assertEquals(emptyList<String>(), PlaylistRules.filterTracks(tracks, "missing") { it })
     }
+
+}
