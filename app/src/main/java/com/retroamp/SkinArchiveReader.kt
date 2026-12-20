@@ -7,7 +7,16 @@ import java.util.zip.ZipInputStream
 data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) {
     fun hasAsset(name: String): Boolean = asset(name) != null
 
-    fun isClassicSkin(): Boolean = hasAsset("main.bmp")
+    fun isClassicSkin(): Boolean {
+        val bytes = asset("main.bmp") ?: return false
+        val isBmp = bytes.size >= 26 && bytes[0] == 0x42.toByte() && bytes[1] == 0x4D.toByte()
+        val pngSignature = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        )
+        val isPng = bytes.size >= pngSignature.size &&
+            pngSignature.indices.all { bytes[it] == pngSignature[it] }
+        return isBmp || isPng
+    }
 
     fun asset(name: String): ByteArray? {
         val wanted = name.substringAfterLast('/').lowercase()
