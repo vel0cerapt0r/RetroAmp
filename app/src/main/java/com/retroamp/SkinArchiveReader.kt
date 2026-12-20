@@ -72,3 +72,17 @@ object SkinArchiveReader {
         return output.toByteArray()
     }
 }
+
+internal class SkinArchiveCache {
+    private var cachedSkinId: String? = null
+    private var cachedArchive: SkinArchive? = null
+
+    @Synchronized
+    fun get(skinId: String, load: () -> SkinArchive?): SkinArchive? {
+        if (cachedSkinId == skinId) return cachedArchive
+        val archive = load()
+        cachedSkinId = skinId
+        cachedArchive = archive
+        return archive
+    }
+}
