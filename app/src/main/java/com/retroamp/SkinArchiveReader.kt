@@ -47,20 +47,37 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
             requiredEnd <= fileSize
     }.getOrDefault(false)
 
-    private fun isValidPng(bytes: ByteArray): Boolean {
+    private fun isValidPng(bytes: ByteArray): Boolean = runCatching {
         val signature = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
         )
-        if (bytes.size < 33 || !signature.indices.all { bytes[it] == signature[it] }) return false
+        if (bytes.size < 33 || !signature.indices.all { bytes[it] == signature[it] }) {
+            return@runCatching false
+        }
         val header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.BIG_ENDIAN)
         val ihdrLength = header.getInt(8)
         val isIhdr = bytes[12] == 0x49.toByte() && bytes[13] == 0x48.toByte() &&
             bytes[14] == 0x44.toByte() && bytes[15] == 0x52.toByte()
         val width = header.getInt(16).toLong() and 0xFFFF_FFFFL
         val height = header.getInt(20).toLong() and 0xFFFF_FFFFL
-        return ihdrLength == 13 && isIhdr &&
-            width in 1L..16_384L && height in 1L..16_384L
-    }
+        val bitDepth = bytes[24].toInt() and 0xFF
+        val colorType = bytes[25].toInt() and 0xFF
+        val compression = bytes[26].toInt() and 0xFF
+        val filter = bytes[27].toInt() and 0xFF
+        val interlace = bytes[28].toInt() and 0xFF
+        val validDepth = when (colorType) {
+            0 -> bitDepth in setOf(1, 2, 4, 8, 16)
+            2, 4, 6 -> bitDepth in setOf(8, 16)
+            3 -> bitDepth in setOf(1, 2, 4, 8)
+            else -> false
+        }
+        val crc = java.util.zip.CRC32().apply { update(bytes, 12, 17) }.value
+        val storedCrc = header.getInt(29).toLong() and 0xFFFF_FFFFL
+        ihdrLength == 13 && isIhdr &&
+            width in 1L..16_384L && height in 1L..16_384L &&
+            validDepth && compression == 0 && filter == 0 && interlace in 0..1 &&
+            crc == storedCrc
+    }.getOrDefault(false)
 
     fun asset(name: String): ByteArray? {
         val wanted = name.substringAfterLast('/').lowercase()
