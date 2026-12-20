@@ -90,6 +90,31 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsTruncatedBmpHeader() {
+        val truncated = byteArrayOf(0x42, 0x4D) + ByteArray(24)
+        assertFalse(SkinArchive(mapOf("main.bmp" to truncated)).isClassicSkin())
+    }
+
+    @Test
+    fun acceptsValidPngImageHeader() {
+        val png = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        )
+        assertTrue(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsPngWithOnlySignature() {
+        val signature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        assertFalse(SkinArchive(mapOf("main.bmp" to signature)).isClassicSkin())
+    }
+
+    @Test
+    fun acceptsStructurallyValidBmpHeader() {
+        assertTrue(SkinArchive(mapOf("main.bmp" to bmpHeader())).isClassicSkin())
+    }
+
+    @Test
     fun rejectsMainBmpEntryThatIsNotAnImage() {
         val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("main.bmp" to "not an image".toByteArray())))
         assertFalse(skin.isClassicSkin())
