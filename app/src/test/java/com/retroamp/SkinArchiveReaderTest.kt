@@ -44,14 +44,14 @@ class SkinArchiveReaderTest {\n    private fun bmpHeader(): ByteArray = byteArra
 
     @Test
     fun rejectsArchivesWithoutClassicMainBitmap() {
-        val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello".toByteArray().toByteArray(), "other.bmp" to "image".toByteArray())))
+        val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello".toByteArray(), "other.bmp" to "image".toByteArray())))
         assertFalse(skin.isClassicSkin())
         assertTrue(skin.assets.keys.any { it.endsWith("other.bmp") })
     }
 
     @Test
     fun reportsMissingAssetsWithoutInventingThem() {
-        val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello")))
+        val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello".toByteArray())))
         assertFalse(skin.hasAsset("main.bmp"))
         assertEquals(null, skin.asset("main.bmp"))
     }
