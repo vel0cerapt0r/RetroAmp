@@ -9,13 +9,57 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
 
     fun isClassicSkin(): Boolean {
         val bytes = asset("main.bmp") ?: return false
-        val isBmp = bytes.size >= 26 && bytes[0] == 0x42.toByte() && bytes[1] == 0x4D.toByte()
-        val pngSignature = byteArrayOf(
+        return isValidBmp(bytes) || isValidPng(bytes)
+    }
+
+    private fun isValidBmp(bytes: ByteArray): Boolean = runCatching {
+        if (bytes.size < 54 || bytes[0] != 0x42.toByte() || bytes[1] != 0x4D.toByte()) {
+            return@runCatching false
+        }
+        val header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val fileSize = header.getInt(2).toLong() and 0xFFFF_FFFFL
+        val pixelOffset = header.getInt(10).toLong() and 0xFFFF_FFFFL
+        val dibSize = header.getInt(14).toLong() and 0xFFFF_FFFFL
+        if (dibSize < 40 || dibSize > bytes.size - 14L) return@runCatching false
+
+        val width = header.getInt(18).toLong()
+        val signedHeight = header.getInt(22).toLong()
+        val planes = header.getShort(26).toInt() and 0xFFFF
+        val bitsPerPixel = header.getShort(28).toInt() and 0xFFFF
+        val compression = header.getInt(30).toLong() and 0xFFFF_FFFFL
+        if (width !in 1L..16_384L || signedHeight == 0L ||
+            signedHeight == Int.MIN_VALUE.toLong() || kotlin.math.abs(signedHeight) > 16_384L ||
+            planes != 1 || bitsPerPixel !in setOf(1, 4, 8, 16, 24, 32)
+        ) return@runCatching false
+        if (compression !in setOf(0L, 3L, 6L) ||
+            (compression != 0L && bitsPerPixel !in setOf(16, 32))
+        ) return@runCatching false
+
+        val height = kotlin.math.abs(signedHeight)
+        val rowBits = width * bitsPerPixel
+        val rowBytes = ((rowBits + 31L) / 32L) * 4L
+        val pixelBytes = rowBytes * height
+        val minimumPixelOffset = 14L + dibSize
+        val requiredEnd = pixelOffset + pixelBytes
+        fileSize in requiredEnd..bytes.size.toLong() &&
+            pixelOffset >= minimumPixelOffset &&
+            pixelOffset <= fileSize &&
+            requiredEnd <= fileSize
+    }.getOrDefault(false)
+
+    private fun isValidPng(bytes: ByteArray): Boolean {
+        val signature = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
         )
-        val isPng = bytes.size >= pngSignature.size &&
-            pngSignature.indices.all { bytes[it] == pngSignature[it] }
-        return isBmp || isPng
+        if (bytes.size < 33 || !signature.indices.all { bytes[it] == signature[it] }) return false
+        val header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.BIG_ENDIAN)
+        val ihdrLength = header.getInt(8)
+        val isIhdr = bytes[12] == 0x49.toByte() && bytes[13] == 0x48.toByte() &&
+            bytes[14] == 0x44.toByte() && bytes[15] == 0x52.toByte()
+        val width = header.getInt(16).toLong() and 0xFFFF_FFFFL
+        val height = header.getInt(20).toLong() and 0xFFFF_FFFFL
+        return ihdrLength == 13 && isIhdr &&
+            width in 1L..16_384L && height in 1L..16_384L
     }
 
     fun asset(name: String): ByteArray? {
