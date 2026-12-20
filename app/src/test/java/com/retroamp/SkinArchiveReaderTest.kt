@@ -2,6 +2,8 @@ package com.retroamp
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
@@ -10,7 +12,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SkinArchiveReaderTest {
-    private fun bmpHeader(): ByteArray = byteArrayOf(0x42, 0x4D) + ByteArray(24)
+    private fun bmpHeader(): ByteArray = ByteBuffer.allocate(58).order(ByteOrder.LITTLE_ENDIAN).apply {
+        put(byteArrayOf(0x42, 0x4D))
+        putInt(58)
+        putInt(0)
+        putInt(54)
+        putInt(40)
+        putInt(1)
+        putInt(1)
+        putShort(1)
+        putShort(24)
+        putInt(0)
+        putInt(4)
+        putInt(0)
+        putInt(0)
+        putInt(0)
+        putInt(0)
+    }.array()
 
     private fun archive(vararg entries: Pair<String, ByteArray>): ByteArray {
         val output = ByteArrayOutputStream()
