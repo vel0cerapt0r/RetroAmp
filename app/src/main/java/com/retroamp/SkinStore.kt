@@ -10,7 +10,7 @@ import java.util.zip.ZipInputStream
 class SkinStore(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("retroamp_skins", Context.MODE_PRIVATE)
-    private val importedDirectory = File(appContext.filesDir, "skins/imported").apply { mkdirs() }
+    private val importedDirectory = File(appContext.filesDir, "skins/imported").apply { mkdirs() }\n    private val importedArchiveCache = SkinArchiveCache()
 
     fun allSkins(): List<SkinDefinition> = SkinCatalog.builtIns + readSavedSkins()
 
@@ -94,10 +94,12 @@ class SkinStore(context: Context) {
         }
         if (!skinId.startsWith("wsz-")) return null
         val archiveFile = File(importedDirectory, skinId.removePrefix("wsz-") + ".wsz")
-        if (!archiveFile.isFile) return null
-        return runCatching {
-            archiveFile.inputStream().use { SkinArchiveReader.read(it).asset(assetName) }
-        }.getOrNull()
+        return importedArchiveCache.get(skinId) {
+            if (!archiveFile.isFile) null
+            else runCatching {
+                archiveFile.inputStream().use { SkinArchiveReader.read(it) }
+            }.getOrNull()
+        }?.asset(assetName)
     }
 
     private fun readSavedSkins(): List<SkinDefinition> {
