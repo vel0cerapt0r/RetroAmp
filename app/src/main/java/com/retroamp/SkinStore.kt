@@ -10,7 +10,8 @@ import java.util.zip.ZipInputStream
 class SkinStore(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("retroamp_skins", Context.MODE_PRIVATE)
-    private val importedDirectory = File(appContext.filesDir, "skins/imported").apply { mkdirs() }\n    private val importedArchiveCache = SkinArchiveCache()
+    private val importedDirectory = File(appContext.filesDir, "skins/imported").apply { mkdirs() }
+    private val importedArchiveCache = SkinArchiveCache()
 
     fun allSkins(): List<SkinDefinition> = SkinCatalog.builtIns + readSavedSkins()
 
