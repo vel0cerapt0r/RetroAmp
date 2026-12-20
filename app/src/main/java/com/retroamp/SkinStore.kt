@@ -46,16 +46,21 @@ class SkinStore(context: Context) {
         val safeName = displayName.substringAfterLast('/').substringAfterLast('\\')
             .removeSuffix(".wsz").removeSuffix(".WSZ").take(48).ifBlank { "Imported skin" }
         val target = File(importedDirectory, "skin-${System.currentTimeMillis()}.wsz")
-        var total = 0L
-        target.outputStream().use { output ->
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                require(total <= MAX_ARCHIVE_BYTES) { "Skin archive is too large (max 16 MB)" }
-                output.write(buffer, 0, count)
+        try {
+            var total = 0L
+            target.outputStream().use { output ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_ARCHIVE_BYTES) { "Skin archive is too large (max 16 MB)" }
+                    output.write(buffer, 0, count)
+                }
             }
+        } catch (error: Exception) {
+            target.delete()
+            throw error
         }
 
         val archive = try {
