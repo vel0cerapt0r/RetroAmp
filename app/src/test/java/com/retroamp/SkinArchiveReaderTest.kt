@@ -104,6 +104,22 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsPngWithInvalidIhdrCrc() {
+        val malformed = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        ).also { it[it.lastIndex - 1] = (it[it.lastIndex - 1].toInt() xor 1).toByte() }
+        assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsPngWithUnsupportedBitDepthAndColorType() {
+        val malformed = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        ).also { it[24] = 3 }
+        assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
+    }
+
+    @Test
     fun rejectsPngWithOnlySignature() {
         val signature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         assertFalse(SkinArchive(mapOf("main.bmp" to signature)).isClassicSkin())
