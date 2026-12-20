@@ -25,6 +25,26 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun importedArchiveCacheLoadsOnceForSameSkin() {
+        val cache = SkinArchiveCache()
+        val archive = SkinArchive(mapOf("main.bmp" to byteArrayOf(1, 2, 3)))
+        var loads = 0
+        val first = cache.get("skin-a") { loads++; archive }
+        val second = cache.get("skin-a") { loads++; null }
+        assertEquals(1, loads)
+        assertTrue(first === second)
+    }
+
+    @Test
+    fun importedArchiveCacheReloadsWhenSkinChanges() {
+        val cache = SkinArchiveCache()
+        val first = SkinArchive(mapOf("main.bmp" to byteArrayOf(1)))
+        val second = SkinArchive(mapOf("main.bmp" to byteArrayOf(2)))
+        assertTrue(cache.get("skin-a") { first } === first)
+        assertTrue(cache.get("skin-b") { second } === second)
+    }
+
+    @Test
     fun readsClassicWinampAssetsCaseInsensitively() {
         val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("MAIN.BMP" to bmpHeader(), "PLEDIT.TXT" to "playlist".toByteArray())))
         assertTrue(skin.hasAsset("main.bmp"))
