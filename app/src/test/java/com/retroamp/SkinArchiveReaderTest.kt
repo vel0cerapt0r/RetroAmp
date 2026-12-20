@@ -115,6 +115,34 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsBmpWhoseDeclaredFileSizeExceedsPayload() {
+        val malformed = bmpHeader().also {
+            it[2] = 0x7F
+            it[3] = 0x7F
+            it[4] = 0x7F
+            it[5] = 0x7F
+        }
+        assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsBmpWithUnsupportedBitDepth() {
+        val malformed = bmpHeader().also { it[28] = 2 }
+        assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsPngWithZeroDimensions() {
+        val malformed = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        ).also {
+            it[19] = 0
+            it[23] = 0
+        }
+        assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
+    }
+
+    @Test
     fun rejectsMainBmpEntryThatIsNotAnImage() {
         val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("main.bmp" to "not an image".toByteArray())))
         assertFalse(skin.isClassicSkin())
