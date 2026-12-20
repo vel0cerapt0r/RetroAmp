@@ -9,7 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SkinArchiveReaderTest {\n    private fun bmpHeader(): ByteArray = byteArrayOf(0x42, 0x4D) + ByteArray(24)\n
+class SkinArchiveReaderTest {
+    private fun bmpHeader(): ByteArray = byteArrayOf(0x42, 0x4D) + ByteArray(24)
+
     private fun archive(vararg entries: Pair<String, ByteArray>): ByteArray {
         val output = ByteArrayOutputStream()
         ZipOutputStream(output).use { zip ->
@@ -47,6 +49,12 @@ class SkinArchiveReaderTest {\n    private fun bmpHeader(): ByteArray = byteArra
         val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello".toByteArray(), "other.bmp" to "image".toByteArray())))
         assertFalse(skin.isClassicSkin())
         assertTrue(skin.assets.keys.any { it.endsWith("other.bmp") })
+    }
+
+    @Test
+    fun rejectsMainBmpEntryThatIsNotAnImage() {
+        val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("main.bmp" to "not an image".toByteArray())))
+        assertFalse(skin.isClassicSkin())
     }
 
     @Test
