@@ -110,7 +110,11 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
                     ) return@runCatching false
                     return@runCatching true
                 }
-                else -> if (!hasHeader) return@runCatching false
+                else -> {
+                    if (!hasHeader || (type.first().isUpperCase() && type != "PLTE")) {
+                        return@runCatching false
+                    }
+                }
             }
             offset = chunkEnd.toInt()
         }
