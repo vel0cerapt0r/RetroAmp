@@ -83,6 +83,41 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsWindowsPathTraversalEntries() {
+        val failure = runCatching {
+            SkinArchiveReader.read(ByteArrayInputStream(archive("..\\\\main.bmp" to bmpHeader())))
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test
+    fun rejectsAbsoluteWindowsArchivePaths() {
+        val failure = runCatching {
+            SkinArchiveReader.read(ByteArrayInputStream(archive("C:\\\\skins\\\\main.bmp" to bmpHeader())))
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test
+    fun rejectsArchivesWithMoreThanMaximumEntries() {
+        val entries = (0..256).map { "asset-$it.txt" to byteArrayOf(it.toByte()) }.toTypedArray()
+        val failure = runCatching {
+            SkinArchiveReader.read(ByteArrayInputStream(archive(*entries)))
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test
+    fun rootAssetTakesPrecedenceOverNestedDuplicate() {
+        val nested = bmpHeader().also { it[54] = 1 }
+        val root = bmpHeader().also { it[54] = 2 }
+        val skin = SkinArchiveReader.read(ByteArrayInputStream(
+            archive("folder/main.bmp" to nested, "main.bmp" to root)
+        ))
+        assertEquals(2, skin.asset("main.bmp")!![54].toInt())
+    }
+
+    @Test
     fun rejectsArchivesWithoutClassicMainBitmap() {
         val skin = SkinArchiveReader.read(ByteArrayInputStream(archive("readme.txt" to "hello".toByteArray(), "other.bmp" to "image".toByteArray())))
         assertFalse(skin.isClassicSkin())
