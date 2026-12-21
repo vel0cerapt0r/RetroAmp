@@ -107,7 +107,7 @@ class SkinArchiveReaderTest {
     fun rejectsPngWithInvalidIhdrCrc() {
         val malformed = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
-        ).also { it[it.lastIndex - 1] = (it[it.lastIndex - 1].toInt() xor 1).toByte() }
+        ).also { it[32] = (it[32].toInt() xor 1).toByte() }
         assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
     }
 
