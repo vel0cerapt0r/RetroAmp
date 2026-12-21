@@ -29,6 +29,8 @@ class SkinBitmapDecodePolicyTest {
     fun rejectsImagesAbovePixelBudgetWithoutIntegerOverflow() {
         assertFalse(SkinBitmapDecodePolicy.isSafeToDecode(8_192, 8_192))
         assertFalse(SkinBitmapDecodePolicy.isSafeToDecode(Int.MAX_VALUE, Int.MAX_VALUE))
-        assertTrue(SkinBitmapDecodePolicy.isSafeToDecode(8_192, 4_096))
+        assertFalse(SkinBitmapDecodePolicy.isSafeToDecode(1_025, 1_024))
+        assertTrue(SkinBitmapDecodePolicy.isSafeToDecode(1_024, 1_024))
+        assertTrue(SkinBitmapDecodePolicy.isSafeToDecode(8_192, 128))
     }
 }
