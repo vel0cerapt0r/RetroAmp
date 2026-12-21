@@ -51,32 +51,70 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
         val signature = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
         )
-        if (bytes.size < 33 || !signature.indices.all { bytes[it] == signature[it] }) {
+        if (bytes.size < 8 || !signature.indices.all { bytes[it] == signature[it] }) {
             return@runCatching false
         }
-        val header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.BIG_ENDIAN)
-        val ihdrLength = header.getInt(8)
-        val isIhdr = bytes[12] == 0x49.toByte() && bytes[13] == 0x48.toByte() &&
-            bytes[14] == 0x44.toByte() && bytes[15] == 0x52.toByte()
-        val width = header.getInt(16).toLong() and 0xFFFF_FFFFL
-        val height = header.getInt(20).toLong() and 0xFFFF_FFFFL
-        val bitDepth = bytes[24].toInt() and 0xFF
-        val colorType = bytes[25].toInt() and 0xFF
-        val compression = bytes[26].toInt() and 0xFF
-        val filter = bytes[27].toInt() and 0xFF
-        val interlace = bytes[28].toInt() and 0xFF
-        val validDepth = when (colorType) {
-            0 -> bitDepth in setOf(1, 2, 4, 8, 16)
-            2, 4, 6 -> bitDepth in setOf(8, 16)
-            3 -> bitDepth in setOf(1, 2, 4, 8)
-            else -> false
+
+        var offset = 8
+        var chunkCount = 0
+        var hasHeader = false
+        var hasImageData = false
+        val crc = java.util.zip.CRC32()
+        while (offset <= bytes.size - 12) {
+            chunkCount += 1
+            if (chunkCount > 4_096) return@runCatching false
+
+            val header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.BIG_ENDIAN)
+            val chunkLength = header.getInt(offset).toLong() and 0xFFFF_FFFFL
+            if (chunkLength > Int.MAX_VALUE) return@runCatching false
+            val chunkEnd = offset.toLong() + 12L + chunkLength
+            if (chunkEnd > bytes.size.toLong()) return@runCatching false
+
+            val length = chunkLength.toInt()
+            val type = String(bytes, offset + 4, 4, Charsets.US_ASCII)
+            val storedCrc = header.getInt(offset + 8 + length).toLong() and 0xFFFF_FFFFL
+            crc.reset()
+            crc.update(bytes, offset + 4, length + 4)
+            if (crc.value != storedCrc) return@runCatching false
+
+            when (type) {
+                "IHDR" -> {
+                    if (hasHeader || offset != 8 || length != 13) return@runCatching false
+                    val ihdr = java.nio.ByteBuffer.wrap(bytes, offset + 8, 13)
+                        .order(java.nio.ByteOrder.BIG_ENDIAN)
+                    val width = ihdr.int.toLong() and 0xFFFF_FFFFL
+                    val height = ihdr.int.toLong() and 0xFFFF_FFFFL
+                    val bitDepth = ihdr.get().toInt() and 0xFF
+                    val colorType = ihdr.get().toInt() and 0xFF
+                    val compression = ihdr.get().toInt() and 0xFF
+                    val filter = ihdr.get().toInt() and 0xFF
+                    val interlace = ihdr.get().toInt() and 0xFF
+                    val validDepth = when (colorType) {
+                        0 -> bitDepth in setOf(1, 2, 4, 8, 16)
+                        2, 4, 6 -> bitDepth in setOf(8, 16)
+                        3 -> bitDepth in setOf(1, 2, 4, 8)
+                        else -> false
+                    }
+                    if (width !in 1L..16_384L || height !in 1L..16_384L ||
+                        !validDepth || compression != 0 || filter != 0 || interlace !in 0..1
+                    ) return@runCatching false
+                    hasHeader = true
+                }
+                "IDAT" -> {
+                    if (!hasHeader) return@runCatching false
+                    hasImageData = true
+                }
+                "IEND" -> {
+                    if (!hasHeader || !hasImageData || length != 0 ||
+                        chunkEnd != bytes.size.toLong()
+                    ) return@runCatching false
+                    return@runCatching true
+                }
+                else -> if (!hasHeader) return@runCatching false
+            }
+            offset = chunkEnd.toInt()
         }
-        val crc = java.util.zip.CRC32().apply { update(bytes, 12, 17) }.value
-        val storedCrc = header.getInt(29).toLong() and 0xFFFF_FFFFL
-        ihdrLength == 13 && isIhdr &&
-            width in 1L..16_384L && height in 1L..16_384L &&
-            validDepth && compression == 0 && filter == 0 && interlace in 0..1 &&
-            crc == storedCrc
+        false
     }.getOrDefault(false)
 
     fun asset(name: String): ByteArray? {
