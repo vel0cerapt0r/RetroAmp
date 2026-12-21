@@ -101,7 +101,10 @@ object SkinArchiveReader {
                 require(entryCount <= MAX_ENTRIES) { "Skin archive contains too many files" }
 
                 val normalized = entry.name.replace('\\', '/')
-                require(!normalized.startsWith("/") && normalized.split('/').none { it == ".." }) {
+                val hasWindowsDrivePrefix = normalized.length >= 3 &&
+                    normalized[0].isLetter() && normalized[1] == ':' && normalized[2] == '/'
+                require(!normalized.startsWith("/") && !hasWindowsDrivePrefix &&
+                    normalized.split('/').none { it == ".." }) {
                     "Unsafe path in skin archive"
                 }
 
