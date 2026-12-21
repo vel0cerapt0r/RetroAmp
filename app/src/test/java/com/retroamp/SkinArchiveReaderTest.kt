@@ -30,6 +30,20 @@ class SkinArchiveReaderTest {
         putInt(0)
     }.array()
 
+    private fun pngChunk(type: String, data: ByteArray = byteArrayOf()): ByteArray {
+        val typeBytes = type.toByteArray(Charsets.US_ASCII)
+        val crc = java.util.zip.CRC32().apply {
+            update(typeBytes)
+            update(data)
+        }
+        return ByteBuffer.allocate(12 + data.size).order(ByteOrder.BIG_ENDIAN).apply {
+            putInt(data.size)
+            put(typeBytes)
+            put(data)
+            putInt(crc.value.toInt())
+        }.array()
+    }
+
     private fun archive(vararg entries: Pair<String, ByteArray>): ByteArray {
         val output = ByteArrayOutputStream()
         ZipOutputStream(output).use { zip ->
@@ -151,6 +165,15 @@ class SkinArchiveReaderTest {
         val malformed = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ).also { it[53] = (it[53].toInt() xor 1).toByte() }
+        assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsUnknownCriticalPngChunk() {
+        val valid = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+        )
+        val malformed = valid.copyOfRange(0, 33) + pngChunk("ABCD") + valid.copyOfRange(33, valid.size)
         assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
     }
 
