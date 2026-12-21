@@ -782,8 +782,15 @@ private fun ClassicWindowFrame(
 }
 
 
+private fun decodeSkinBitmap(bytes: ByteArray): android.graphics.Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (!SkinBitmapDecodePolicy.isSafeToDecode(bounds.outWidth, bounds.outHeight)) return null
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+}
+
 private fun decodeClassicPlaylistHeader(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
-    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val source = decodeSkinBitmap(bytes) ?: return null
     val regions = listOf(
         ClassicSkinRegions.playlistTopLeftActive,
         ClassicSkinRegions.playlistTitlebar,
@@ -835,7 +842,7 @@ private fun decodeClassicPlaylistHeader(bytes: ByteArray): androidx.compose.ui.g
 
  
 private fun decodeClassicPlaylistBottomBar(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
-    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val source = decodeSkinBitmap(bytes) ?: return null
     val left = ClassicSkinRegions.playlistBottomLeft
     val right = ClassicSkinRegions.playlistBottomRight
     if (!left.fits(source.width, source.height) || !right.fits(source.width, source.height)) {
@@ -865,7 +872,7 @@ private fun decodeClassicPlaylistBottomBar(bytes: ByteArray): androidx.compose.u
 }
 
 private fun decodeClassicPlaylistRightRail(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? {
-    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val source = decodeSkinBitmap(bytes) ?: return null
     val pieces = listOf(
         ClassicSkinRegions.playlistRightFiller,
         ClassicSkinRegions.playlistScrollbarGroove,
@@ -902,7 +909,8 @@ private fun decodeClassicPlaylistSpriteRegion(
 ): androidx.compose.ui.graphics.ImageBitmap? {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-    if (!ClassicSkinRegions.hasCompletePlaylistSpriteSheet(options.outWidth, options.outHeight)) {
+    if (!SkinBitmapDecodePolicy.isSafeToDecode(options.outWidth, options.outHeight) ||
+        !ClassicSkinRegions.hasCompletePlaylistSpriteSheet(options.outWidth, options.outHeight)) {
         return null
     }
     return decodeClassicSkinRegion(bytes, region)
@@ -912,7 +920,7 @@ private fun decodeClassicSkinRegion(
     bytes: ByteArray,
     region: ClassicSkinRegion
 ): androidx.compose.ui.graphics.ImageBitmap? {
-    val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val source = decodeSkinBitmap(bytes) ?: return null
     if (!region.fits(source.width, source.height)) {
         source.recycle()
         return null
@@ -931,15 +939,15 @@ private fun ClassicPlayerWindow(
     onPrevious: () -> Unit, onNext: () -> Unit, onStop: () -> Unit, onSeekTo: (Float) -> Unit, onVolumeChange: (Float) -> Unit, onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit, onToggleEqualizer: () -> Unit, onTogglePlaylist: () -> Unit
 ) {
-    val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val volumeBitmap = remember(volumeSkinArtwork) { volumeSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val balanceBitmap = remember(balanceSkinArtwork) { balanceSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val numbersBitmap = remember(numbersSkinArtwork) { numbersSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val shuffleRepeatBitmap = remember(shuffleRepeatSkinArtwork) { shuffleRepeatSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val equalizerToggleBitmap = remember(equalizerToggleSkinArtwork) { equalizerToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-    val playlistToggleBitmap = remember(playlistToggleSkinArtwork) { playlistToggleSkinArtwork?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val volumeBitmap = remember(volumeSkinArtwork) { volumeSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val balanceBitmap = remember(balanceSkinArtwork) { balanceSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val numbersBitmap = remember(numbersSkinArtwork) { numbersSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val shuffleRepeatBitmap = remember(shuffleRepeatSkinArtwork) { shuffleRepeatSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val equalizerToggleBitmap = remember(equalizerToggleSkinArtwork) { equalizerToggleSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val playlistToggleBitmap = remember(playlistToggleSkinArtwork) { playlistToggleSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
     val spectrumLevels = PlaybackSpectrum.levels()
     var remainingTime by remember { mutableStateOf(false) }
     var waveformMode by remember { mutableStateOf(false) }
