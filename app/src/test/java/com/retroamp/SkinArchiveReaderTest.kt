@@ -133,7 +133,7 @@ class SkinArchiveReaderTest {
     @Test
     fun acceptsValidPngImageHeader() {
         val png = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         )
         assertTrue(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
     }
@@ -141,7 +141,7 @@ class SkinArchiveReaderTest {
     @Test
     fun rejectsPngWithInvalidIhdrCrc() {
         val malformed = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ).also { it[32] = (it[32].toInt() xor 1).toByte() }
         assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
     }
@@ -149,7 +149,7 @@ class SkinArchiveReaderTest {
     @Test
     fun rejectsPngWithUnsupportedBitDepthAndColorType() {
         val malformed = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ).also { it[24] = 3 }
         assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
     }
@@ -163,7 +163,7 @@ class SkinArchiveReaderTest {
     @Test
     fun rejectsPngWithIhdrButNoImageData() {
         val png = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ).copyOf(33)
         assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
     }
@@ -171,7 +171,7 @@ class SkinArchiveReaderTest {
     @Test
     fun rejectsPngWithTruncatedFinalChunk() {
         val png = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ).copyOf(67)
         assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
     }
@@ -179,7 +179,7 @@ class SkinArchiveReaderTest {
     @Test
     fun rejectsPngWithTrailingBytesAfterIend() {
         val png = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ) + byteArrayOf(1)
         assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
     }
@@ -209,7 +209,7 @@ class SkinArchiveReaderTest {
     @Test
     fun rejectsPngWithZeroDimensions() {
         val malformed = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
         ).also {
             it[19] = 0
             it[23] = 0
