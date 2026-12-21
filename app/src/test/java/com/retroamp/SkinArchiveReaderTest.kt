@@ -161,6 +161,30 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsPngWithIhdrButNoImageData() {
+        val png = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        ).copyOf(33)
+        assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsPngWithTruncatedFinalChunk() {
+        val png = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        ).copyOf(67)
+        assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsPngWithTrailingBytesAfterIend() {
+        val png = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII="
+        ) + byteArrayOf(1)
+        assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
+    @Test
     fun acceptsStructurallyValidBmpHeader() {
         assertTrue(SkinArchive(mapOf("main.bmp" to bmpHeader())).isClassicSkin())
     }
