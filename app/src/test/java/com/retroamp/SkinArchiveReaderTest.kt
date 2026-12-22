@@ -185,6 +185,48 @@ class SkinArchiveReaderTest {
         assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
     }
 
+
+    private fun pngHeader(bitDepth: Int, colorType: Int): ByteArray = ByteBuffer.allocate(13)
+        .order(ByteOrder.BIG_ENDIAN).apply {
+            putInt(1)
+            putInt(1)
+            put(bitDepth.toByte())
+            put(colorType.toByte())
+            put(0)
+            put(0)
+            put(0)
+        }.array()
+
+    @Test
+    fun rejectsPngWithNonConsecutiveIdatChunks() {
+        val png = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        ) + pngChunk("IHDR", pngHeader(8, 6)) +
+            pngChunk("IDAT", byteArrayOf(1)) +
+            pngChunk("tEXt", "key=value".toByteArray()) +
+            pngChunk("IDAT", byteArrayOf(2)) + pngChunk("IEND")
+        assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
+    @Test
+    fun rejectsIndexedPngWithoutPalette() {
+        val png = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        ) + pngChunk("IHDR", pngHeader(1, 3)) +
+            pngChunk("IDAT", byteArrayOf(1)) + pngChunk("IEND")
+        assertFalse(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
+    @Test
+    fun acceptsIndexedPngWithValidPalette() {
+        val png = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        ) + pngChunk("IHDR", pngHeader(1, 3)) +
+            pngChunk("PLTE", byteArrayOf(0, 0, 0, -1, -1, -1)) +
+            pngChunk("IDAT", byteArrayOf(1)) + pngChunk("IEND")
+        assertTrue(SkinArchive(mapOf("main.bmp" to png)).isClassicSkin())
+    }
+
     @Test
     fun rejectsPngWithOnlySignature() {
         val signature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
