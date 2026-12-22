@@ -75,7 +75,13 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
             if (chunkEnd > bytes.size.toLong()) return@runCatching false
 
             val length = chunkLength.toInt()
-            val type = String(bytes, offset + 4, 4, Charsets.US_ASCII)
+            val typeBytes = bytes.copyOfRange(offset + 4, offset + 8)
+            if (typeBytes.any { value ->
+                    val character = value.toInt() and 0xFF
+                    character !in 65..90 && character !in 97..122
+                } || (typeBytes[2].toInt() and 0x20) != 0
+            ) return@runCatching false
+            val type = String(typeBytes, Charsets.US_ASCII)
             val storedCrc = header.getInt(offset + 8 + length).toLong() and 0xFFFF_FFFFL
             crc.reset()
             crc.update(bytes, offset + 4, length + 4)
