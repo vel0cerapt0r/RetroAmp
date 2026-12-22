@@ -173,8 +173,10 @@ class SkinArchiveReaderTest {
         val signature = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
         )
-        val invalidCharacter = signature + pngChunk("tE1t", "x".toByteArray())
-        val invalidReservedBit = signature + pngChunk("tEat", "x".toByteArray())
+        val header = pngChunk("IHDR", pngHeader(8, 6))
+        val dataAndEnd = pngChunk("IDAT", byteArrayOf(1)) + pngChunk("IEND")
+        val invalidCharacter = signature + header + pngChunk("tE1t", "x".toByteArray()) + dataAndEnd
+        val invalidReservedBit = signature + header + pngChunk("tEat", "x".toByteArray()) + dataAndEnd
         assertFalse(SkinArchive(mapOf("main.bmp" to invalidCharacter)).isClassicSkin())
         assertFalse(SkinArchive(mapOf("main.bmp" to invalidReservedBit)).isClassicSkin())
     }
