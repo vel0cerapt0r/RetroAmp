@@ -169,6 +169,17 @@ class SkinArchiveReaderTest {
     }
 
     @Test
+    fun rejectsPngChunkNamesWithInvalidCharactersOrReservedBit() {
+        val signature = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        )
+        val invalidCharacter = signature + pngChunk("tE1t", "x".toByteArray())
+        val invalidReservedBit = signature + pngChunk("tEAt", "x".toByteArray())
+        assertFalse(SkinArchive(mapOf("main.bmp" to invalidCharacter)).isClassicSkin())
+        assertFalse(SkinArchive(mapOf("main.bmp" to invalidReservedBit)).isClassicSkin())
+    }
+
+    @Test
     fun rejectsUnknownCriticalPngChunk() {
         val valid = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
