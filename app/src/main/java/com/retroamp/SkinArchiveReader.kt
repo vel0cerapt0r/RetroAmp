@@ -59,6 +59,10 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
         var chunkCount = 0
         var hasHeader = false
         var hasImageData = false
+        var imageDataEnded = false
+        var hasPalette = false
+        var bitDepth = 0
+        var colorType = -1
         val crc = java.util.zip.CRC32()
         while (offset <= bytes.size - 12) {
             chunkCount += 1
@@ -84,8 +88,8 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
                         .order(java.nio.ByteOrder.BIG_ENDIAN)
                     val width = ihdr.int.toLong() and 0xFFFF_FFFFL
                     val height = ihdr.int.toLong() and 0xFFFF_FFFFL
-                    val bitDepth = ihdr.get().toInt() and 0xFF
-                    val colorType = ihdr.get().toInt() and 0xFF
+                    bitDepth = ihdr.get().toInt() and 0xFF
+                    colorType = ihdr.get().toInt() and 0xFF
                     val compression = ihdr.get().toInt() and 0xFF
                     val filter = ihdr.get().toInt() and 0xFF
                     val interlace = ihdr.get().toInt() and 0xFF
@@ -100,21 +104,37 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
                     ) return@runCatching false
                     hasHeader = true
                 }
+                "PLTE" -> {
+                    if (!hasHeader || hasPalette || hasImageData ||
+                        colorType == 0 || colorType == 4 ||
+                        length !in 3..768 || length % 3 != 0
+                    ) return@runCatching false
+                    if (colorType == 3 && length / 3 > (1 shl bitDepth)) {
+                        return@runCatching false
+                    }
+                    hasPalette = true
+                }
                 "IDAT" -> {
-                    if (!hasHeader) return@runCatching false
+                    if (!hasHeader || imageDataEnded ||
+                        (colorType == 3 && !hasPalette)
+                    ) return@runCatching false
                     hasImageData = true
                 }
                 "IEND" -> {
                     if (!hasHeader || !hasImageData || length != 0 ||
+                        (colorType == 3 && !hasPalette) ||
                         chunkEnd != bytes.size.toLong()
                     ) return@runCatching false
                     return@runCatching true
                 }
                 else -> {
-                    if (!hasHeader || (type.first().isUpperCase() && type != "PLTE")) {
+                    if (!hasHeader || type.first().isUpperCase()) {
                         return@runCatching false
                     }
                 }
+            }
+            if (hasImageData && type != "IDAT" && type != "IEND") {
+                imageDataEnded = true
             }
             offset = chunkEnd.toInt()
         }
