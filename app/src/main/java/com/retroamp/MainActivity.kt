@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
     private var playPauseSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var visualizerColors by mutableStateOf(SkinVisualColors.defaults)
     private var skinRegionMasks by mutableStateOf<Map<String, List<SkinPolygon>>>(emptyMap())
+    private var playlistSkinColors by mutableStateOf(PlaylistSkinColors())
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
@@ -233,6 +234,7 @@ class MainActivity : ComponentActivity() {
                         playPauseSkinArtwork = playPauseSkinArtwork,
                         visualizerColors = visualizerColors,
                         skinRegionMasks = skinRegionMasks,
+                        playlistSkinColors = playlistSkinColors,
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
                         volumeSkinArtwork = volumeSkinArtwork,
@@ -399,6 +401,8 @@ class MainActivity : ComponentActivity() {
             ?.let(SkinVisualColors::parse) ?: SkinVisualColors.defaults
         skinRegionMasks = skinStore.skinAsset(selectedSkin.id, "region.txt")
             ?.let(SkinRegionParser::parse) ?: emptyMap()
+        playlistSkinColors = skinStore.skinAsset(selectedSkin.id, "pledit.txt")
+            ?.let(PlaylistSkinColorParser::parse) ?: PlaylistSkinColors()
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
@@ -623,7 +627,7 @@ private fun RetroAmpScreen(
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
     monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?,
     visualizerColors: List<Int>, skinRegionMasks: Map<String, List<SkinPolygon>>,
-    transportSkinArtwork: ByteArray?,
+    playlistSkinColors: PlaylistSkinColors, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
     volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
@@ -673,7 +677,7 @@ private fun RetroAmpScreen(
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork, skinRegionMasks["equalizer"])
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
-                        Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
+                        Modifier.weight(1.08f).fillMaxHeight(), palette, playlistSkinColors, tracks, selectedTrack,
                         onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistWindowSkinArtwork
                     ) {
                         createAsLibrary = false
@@ -692,7 +696,7 @@ private fun RetroAmpScreen(
                                 onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, { pendingRenameCollection = it; renameText = it.name }, onRescan)
                         RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxWidth(), palette, equalizerWindowSkinArtwork, skinRegionMasks["equalizer"])
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
-                            Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
+                            Modifier.fillMaxSize(), palette, playlistSkinColors, tracks, selectedTrack, onTrackSelected,
                             onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistWindowSkinArtwork
                         ) {
                             createAsLibrary = false
@@ -1739,7 +1743,8 @@ private fun ClassicPlaylistSideRail(
 
 @Composable
 private fun ClassicPlaylistWindow(
-    modifier: Modifier, palette: SkinPalette, tracks: List<Track>, selectedTrack: Track?,
+    modifier: Modifier, palette: SkinPalette, playlistSkinColors: PlaylistSkinColors,
+    tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
     onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
     onRemoveTracks: (List<Int>) -> Unit, onMoveSelectedTracks: (Int, List<String>) -> Unit,
@@ -1781,7 +1786,7 @@ private fun ClassicPlaylistWindow(
         else playlistState.scrollToItem(0)
     }
     ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier, titleArtwork = titleArtwork) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF111A24))) {
+        Box(Modifier.fillMaxSize().background(Color(playlistSkinColors.normalBackground))) {
             if (bottomBarArtwork != null) {
                 Image(
                     bitmap = bottomBarArtwork,
@@ -1793,62 +1798,62 @@ private fun ClassicPlaylistWindow(
             }
             Column(Modifier.fillMaxSize().padding(4.dp)) {
             Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xFF304B68), Color(0xFF1B3047))))
+                listOf(Color(playlistSkinColors.normalBackground), Color(playlistSkinColors.normalBackground))))
                 .padding(horizontal = 5.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(" #    TITLE", color = Color(0xFFE2EAF2), fontSize = 8.sp,
+                Text(" #    TITLE", color = Color(playlistSkinColors.normalText), fontSize = 8.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                Text(if (searchQuery.isBlank()) "${tracks.size} ITEMS" else "${visibleTracks.size}/${tracks.size} ITEMS", color = Color(0xFFB8D0E6), fontSize = 8.sp)
+                Text(if (searchQuery.isBlank()) "${tracks.size} ITEMS" else "${visibleTracks.size}/${tracks.size} ITEMS", color = Color(playlistSkinColors.normalText), fontSize = 8.sp)
             }
             BasicTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth().height(34.dp)
-                    .background(Color(0xFF080D13), RoundedCornerShape(2.dp))
-                    .border(1.dp, Color(0xFF40566B), RoundedCornerShape(2.dp))
+                    .background(Color(playlistSkinColors.normalBackground), RoundedCornerShape(2.dp))
+                    .border(1.dp, Color(playlistSkinColors.normalText).copy(alpha = 0.55f), RoundedCornerShape(2.dp))
                     .padding(horizontal = 7.dp, vertical = 7.dp),
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = 9.sp, color = Color(0xFFE0EAF3),
+                    fontSize = 9.sp, color = Color(playlistSkinColors.normalText),
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                 ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF55D879)),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(playlistSkinColors.normalText)),
                 decorationBox = { innerTextField ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
                             if (searchQuery.isEmpty()) {
                                 Text("SEARCH TITLE / ARTIST", fontSize = 8.sp,
-                                    color = Color(0xFF71869A),
+                                    color = Color(playlistSkinColors.normalText).copy(alpha = 0.55f),
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                             }
                             innerTextField()
                         }
                         if (searchQuery.isNotEmpty()) {
-                            Text("×", color = Color(0xFF9CB2C6), fontSize = 15.sp,
+                            Text("×", color = Color(playlistSkinColors.normalText), fontSize = 15.sp,
                                 modifier = Modifier.clickable { searchQuery = "" }
                                     .padding(start = 8.dp))
                         }
                     }
                 }
             )
-            Row(Modifier.fillMaxWidth().background(Color(0xFF0B1118)).padding(horizontal = 5.dp, vertical = 3.dp)) {
-                Text("FILE", color = Color(0xFF8398AC), fontSize = 7.sp, modifier = Modifier.weight(1f))
-                Text("LENGTH", color = Color(0xFF8398AC), fontSize = 7.sp)
+            Row(Modifier.fillMaxWidth().background(Color(playlistSkinColors.normalBackground)).padding(horizontal = 5.dp, vertical = 3.dp)) {
+                Text("FILE", color = Color(playlistSkinColors.normalText), fontSize = 7.sp, modifier = Modifier.weight(1f))
+                Text("LENGTH", color = Color(playlistSkinColors.normalText), fontSize = 7.sp)
             }
             if (tracks.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF080D13)),
+                Box(Modifier.weight(1f).fillMaxWidth().background(Color(playlistSkinColors.normalBackground)),
                     contentAlignment = Alignment.Center) {
-                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(0xFF8294A6), fontSize = 9.sp)
+                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(playlistSkinColors.normalText), fontSize = 9.sp)
                 }
             } else {
-                Row(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF080D13))
-                    .border(1.dp, Color(0xFF344657))) {
+                Row(Modifier.weight(1f).fillMaxWidth().background(Color(playlistSkinColors.normalBackground))
+                    .border(1.dp, Color(playlistSkinColors.normalText).copy(alpha = 0.45f))) {
                     if (leftBorderArtwork != null) {
                         ClassicPlaylistSideRail(leftBorderArtwork, Modifier.width(12.dp))
                     }
                     if (visibleTracks.isEmpty()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("NO MATCHING TRACKS", color = Color(0xFF8294A6), fontSize = 9.sp)
+                            Text("NO MATCHING TRACKS", color = Color(playlistSkinColors.normalText), fontSize = 9.sp)
                         }
                     } else LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     itemsIndexed(visibleTracks, key = { _, track -> track.uri.toString() }) { visibleIndex, track ->
@@ -1856,7 +1861,7 @@ private fun ClassicPlaylistWindow(
                         val current = track.uri == selectedTrack?.uri
                         val selected = track.uri.toString() in selectedUris
                         Row(Modifier.fillMaxWidth()
-                            .background(if (selected) Color(0xFF36536B) else if (current) Color(0xFF263D52) else if (visibleIndex % 2 == 0) Color(0xFF0C141D) else Color(0xFF101A25))
+                            .background(if (selected) Color(playlistSkinColors.selectedBackground) else Color(playlistSkinColors.normalBackground))
                             .clickable(role = Role.Button) {
                                 if (selectionMode) {
                                     val updated = PlaylistRules.toggleSelection(selectedUris.toList(), track.uri.toString())
@@ -1876,15 +1881,15 @@ private fun ClassicPlaylistWindow(
                             .padding(horizontal = 5.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(if (current) "▶" else "%02d.".format(index + 1),
-                                color = if (current) Color(0xFF8FE5A0) else Color(0xFF8A9BAD),
+                                color = if (current) Color(playlistSkinColors.currentText) else Color(playlistSkinColors.normalText),
                                 fontSize = 8.sp, modifier = Modifier.width(28.dp))
                             Text(track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
-                                color = if (current) Color(0xFFE3F4E7) else Color(0xFFD0DCE7),
+                                color = if (current) Color(playlistSkinColors.currentText) else Color(playlistSkinColors.normalText),
                                 fontSize = 8.sp, maxLines = 1,
                                 modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE))
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
-                                color = Color(0xFF9AAABD), fontSize = 8.sp)
+                                color = Color(playlistSkinColors.normalText), fontSize = 8.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 PlaylistRowButton("▲", enabled = index > 0, palette = palette) {
                                     onMoveTrack(index, index - 1)
@@ -1971,7 +1976,7 @@ private fun ClassicPlaylistWindow(
                 ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (selectionMode) "${selectedIndices.size} SELECTED / ${tracks.size} TRACKS" else "${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(0xFF8398AC), fontSize = 7.sp)
+                Text(if (selectionMode) "${selectedIndices.size} SELECTED / ${tracks.size} TRACKS" else "${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(playlistSkinColors.normalText), fontSize = 7.sp)
                 Text(if (playingIndex >= 0) "▶ PLAYING ${playingIndex + 1}/${tracks.size}" else "STOPPED",
                     color = Color(0xFF91CBA0), fontSize = 7.sp)
             }
