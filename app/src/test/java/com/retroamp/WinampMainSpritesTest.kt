@@ -13,20 +13,16 @@ class WinampMainSpritesTest {
 
     @Test fun allMainSlidersExposeDistinctPressedThumbSprites() {
         assertTrue(WinampMainSprites.position.thumbSource != WinampMainSprites.position.pressedThumbSource)
+        assertTrue(WinampMainSprites.position.thumbSource.fits(307, 10))
+        assertTrue(WinampMainSprites.position.pressedThumbSource.fits(307, 10))
+
         assertTrue(WinampMainSprites.volume.thumbSource != WinampMainSprites.volume.pressedThumbSource)
+        assertTrue(WinampMainSprites.volume.thumbSource.fits(68, 433))
+        assertTrue(WinampMainSprites.volume.pressedThumbSource.fits(68, 433))
+
         assertTrue(WinampMainSprites.balance.thumbSource != WinampMainSprites.balance.pressedThumbSource)
-        listOf(
-            WinampMainSprites.position.thumbSource to 307,
-            WinampMainSprites.position.pressedThumbSource to 307,
-            WinampMainSprites.volume.thumbSource to 433,
-            WinampMainSprites.volume.pressedThumbSource to 433,
-            WinampMainSprites.balance.thumbSource to 433,
-            WinampMainSprites.balance.pressedThumbSource to 433
-        ).forEach { (thumb, sheetHeight) ->
-            assertTrue(thumb.x >= 0 && thumb.y >= 0)
-            assertTrue(thumb.x + thumb.width <= if (sheetHeight == 307) 307 else 68)
-            assertTrue(thumb.y + thumb.height <= sheetHeight)
-        }
+        assertTrue(WinampMainSprites.balance.thumbSource.fits(68, 433))
+        assertTrue(WinampMainSprites.balance.pressedThumbSource.fits(68, 433))
     }
 
     @Test fun balanceThumbFitsInsideSpriteSheet() {
