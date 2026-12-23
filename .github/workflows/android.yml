@@ -64,10 +64,10 @@ jobs:
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk "release/RetroAmp-$VERSION.apk"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
-          CURRENT_CERT="$("$APKSIGNER" verify --print-certs "release/RetroAmp-$VERSION.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+          CURRENT_CERT="$("$APKSIGNER" verify --print-certs "release/RetroAmp-$VERSION.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
           PREVIOUS_APK="$RUNNER_TEMP/RetroAmp-0.1.67.apk"
           curl -fsSL "https://github.com/vel0cerapt0r/RetroAmp/releases/download/v0.1.67/RetroAmp-0.1.67.apk" -o "$PREVIOUS_APK"
-          PREVIOUS_CERT="$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+          PREVIOUS_CERT="$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
           if [ -z "$CURRENT_CERT" ] || [ -z "$PREVIOUS_CERT" ] || [ "$CURRENT_CERT" != "$PREVIOUS_CERT" ]; then
             echo "::error::Release signing certificate does not match v0.1.67. Refusing to publish an APK that may not update the installed app."
             exit 1
