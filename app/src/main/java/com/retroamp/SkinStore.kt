@@ -44,9 +44,8 @@ class SkinStore(context: Context) {
 
     @Throws(IllegalArgumentException::class)
     fun importWsz(displayName: String, input: InputStream): SkinDefinition {
-        val safeName = displayName.substringAfterLast('/').substringAfterLast('\\')
-            .removeSuffix(".wsz").removeSuffix(".WSZ").take(48).ifBlank { "Imported skin" }
-        val target = File(importedDirectory, "skin-${System.currentTimeMillis()}.wsz")
+        val safeName = SkinImportRules.displayName(displayName)
+        val target = File.createTempFile("skin-", ".wsz", importedDirectory)
         try {
             var total = 0L
             target.outputStream().use { output ->
