@@ -376,11 +376,12 @@ class MainActivity : ComponentActivity() {
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
-        balanceSkinArtwork = skinStore.skinAsset(selectedSkin.id, "balance.bmp") ?: skinStore.skinAsset(selectedSkin.id, "volume.bmp")
+        balanceSkinArtwork = skinStore.skinAsset(selectedSkin.id, "balance.bmp")
         numbersSkinArtwork = skinStore.skinAsset(selectedSkin.id, "numbers.bmp")
         shuffleRepeatSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
-        equalizerToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "eqmain.bmp")
-        playlistToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "pledit.bmp")
+        // EQ and Playlist toggle sprites both live in SHUFREP.BMP, not EQMAIN/PLEDIT.
+        equalizerToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
+        playlistToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
