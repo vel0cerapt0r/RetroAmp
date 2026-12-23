@@ -6,6 +6,20 @@ import org.junit.Test
 
 class ClassicSkinRegionsTest {
     @Test
+    fun playlistButtonsUseTheOriginalWinampSpriteAtlasCoordinates() {
+        assertEquals(ClassicSkinRegion(0, 149, 22, 18), ClassicSkinRegions.playlistAddButton)
+        assertEquals(ClassicSkinRegion(54, 149, 22, 18), ClassicSkinRegions.playlistRemoveButton)
+        assertEquals(ClassicSkinRegion(104, 149, 22, 18), ClassicSkinRegions.playlistSelectionButton)
+        assertEquals(ClassicSkinRegion(154, 149, 22, 18), ClassicSkinRegions.playlistMiscButton)
+        listOf(
+            ClassicSkinRegions.playlistAddButton,
+            ClassicSkinRegions.playlistRemoveButton,
+            ClassicSkinRegions.playlistSelectionButton,
+            ClassicSkinRegions.playlistMiscButton
+        ).forEach { assertTrue(it.fits(280, 186)) }
+    }
+
+    @Test
     fun equalizerUsesTheOriginalWinampWindowAndTitlebarCoordinates() {
         assertEquals(ClassicSkinRegion(0, 0, 275, 116), ClassicSkinRegions.equalizerBackground)
         assertEquals(ClassicSkinRegion(0, 149, 275, 14), ClassicSkinRegions.equalizerTitlebar)
