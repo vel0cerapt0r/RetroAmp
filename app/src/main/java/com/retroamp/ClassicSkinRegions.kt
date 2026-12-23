@@ -78,8 +78,12 @@ internal object ClassicSkinRegions {
     val playlistBottomBarHeight = 38
     // PLEDIT.BMP button sprites from the original Winamp 2.x atlas.
     val playlistAddButton = ClassicSkinRegion(0, 149, 22, 18)
+    val playlistAddButtonPressed = ClassicSkinRegion(23, 149, 22, 18)
     val playlistRemoveButton = ClassicSkinRegion(54, 149, 22, 18)
+    val playlistRemoveButtonPressed = ClassicSkinRegion(77, 149, 22, 18)
     val playlistSelectionButton = ClassicSkinRegion(104, 149, 22, 18)
+    val playlistSelectionButtonPressed = ClassicSkinRegion(127, 149, 22, 18)
     val playlistMiscButton = ClassicSkinRegion(154, 149, 22, 18)
+    val playlistMiscButtonPressed = ClassicSkinRegion(177, 149, 22, 18)
     val playlistListButton = ClassicSkinRegion(232, 80, 22, 18)
 }
