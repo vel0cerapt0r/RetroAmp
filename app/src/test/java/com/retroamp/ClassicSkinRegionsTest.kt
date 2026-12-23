@@ -11,11 +11,19 @@ class ClassicSkinRegionsTest {
         assertEquals(ClassicSkinRegion(54, 149, 22, 18), ClassicSkinRegions.playlistRemoveButton)
         assertEquals(ClassicSkinRegion(104, 149, 22, 18), ClassicSkinRegions.playlistSelectionButton)
         assertEquals(ClassicSkinRegion(154, 149, 22, 18), ClassicSkinRegions.playlistMiscButton)
+        assertEquals(ClassicSkinRegion(23, 149, 22, 18), ClassicSkinRegions.playlistAddButtonPressed)
+        assertEquals(ClassicSkinRegion(77, 149, 22, 18), ClassicSkinRegions.playlistRemoveButtonPressed)
+        assertEquals(ClassicSkinRegion(127, 149, 22, 18), ClassicSkinRegions.playlistSelectionButtonPressed)
+        assertEquals(ClassicSkinRegion(177, 149, 22, 18), ClassicSkinRegions.playlistMiscButtonPressed)
         listOf(
             ClassicSkinRegions.playlistAddButton,
+            ClassicSkinRegions.playlistAddButtonPressed,
             ClassicSkinRegions.playlistRemoveButton,
+            ClassicSkinRegions.playlistRemoveButtonPressed,
             ClassicSkinRegions.playlistSelectionButton,
-            ClassicSkinRegions.playlistMiscButton
+            ClassicSkinRegions.playlistSelectionButtonPressed,
+            ClassicSkinRegions.playlistMiscButton,
+            ClassicSkinRegions.playlistMiscButtonPressed
         ).forEach { assertTrue(it.fits(280, 186)) }
     }
 
