@@ -32,6 +32,7 @@ internal object ClassicSkinRegions {
     val equalizerOnButtonSelectedPressed = ClassicSkinRegion(187, 119, 26, 12)
     val equalizerAutoButton = ClassicSkinRegion(36, 119, 32, 12)
     val equalizerPresetsButton = ClassicSkinRegion(224, 164, 44, 12)
+    val equalizerPresetsButtonPressed = ClassicSkinRegion(224, 176, 44, 12)
     val equalizerGraphBackground = ClassicSkinRegion(0, 294, 113, 19)
     val equalizerGraphLineColors = ClassicSkinRegion(115, 294, 1, 19)
     val equalizerBandPositions = listOf(
