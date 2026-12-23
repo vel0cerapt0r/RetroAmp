@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
     private var textSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var monoStereoSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var playPauseSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var visualizerColors by mutableStateOf(SkinVisualColors.defaults)
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
@@ -227,6 +228,7 @@ class MainActivity : ComponentActivity() {
                         textSkinArtwork = textSkinArtwork,
                         monoStereoSkinArtwork = monoStereoSkinArtwork,
                         playPauseSkinArtwork = playPauseSkinArtwork,
+                        visualizerColors = visualizerColors,
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
                         volumeSkinArtwork = volumeSkinArtwork,
@@ -389,6 +391,8 @@ class MainActivity : ComponentActivity() {
         textSkinArtwork = skinStore.skinAsset(selectedSkin.id, "text.bmp")
         monoStereoSkinArtwork = skinStore.skinAsset(selectedSkin.id, "monoster.bmp")
         playPauseSkinArtwork = skinStore.skinAsset(selectedSkin.id, "playpaus.bmp")
+        visualizerColors = skinStore.skinAsset(selectedSkin.id, "viscolor.txt")
+            ?.let(SkinVisualColors::parse) ?: SkinVisualColors.defaults
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
@@ -612,7 +616,7 @@ private fun RetroAmpScreen(
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?,
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
     monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?,
-    transportSkinArtwork: ByteArray?,
+    visualizerColors: List<Int>, transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
     volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
@@ -656,7 +660,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork)
@@ -959,7 +963,7 @@ private fun decodeClassicSkinRegion(
 private fun ClassicPlayerWindow(
     modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?,
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
-    monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
+    monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?, visualizerColors: List<Int>, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?, shuffleEnabled: Boolean, repeatEnabled: Boolean,
     equalizerVisible: Boolean, playlistVisible: Boolean,
     onPlayPause: () -> Unit, onResumePlayback: () -> Unit, onPausePlayback: () -> Unit,
@@ -1097,10 +1101,10 @@ private fun ClassicPlayerWindow(
                     .size(width = scale * 78f, height = scale * 15f)
                     .clickable { waveformMode = !waveformMode }
             ) {
-                drawRect(Color(0xFF06130A))
+                drawRect(Color(visualizerColors.getOrElse(0) { 0xFF000000.toInt() }))
                 if (waveformMode) {
                     val centerY = size.height / 2f
-                    drawLine(Color(0xFF176B31),
+                    drawLine(Color(visualizerColors.getOrElse(19) { 0xFFD6D6DE.toInt() }).copy(alpha = 0.55f),
                         androidx.compose.ui.geometry.Offset(0f, centerY),
                         androidx.compose.ui.geometry.Offset(size.width, centerY), 1f)
                     val points = waveformPoints
@@ -1109,7 +1113,7 @@ private fun ClassicPlayerWindow(
                         val x2 = size.width * (index + 1) / (points.size - 1)
                         val y1 = centerY - points[index].coerceIn(-1f, 1f) * size.height * 0.46f
                         val y2 = centerY - points[index + 1].coerceIn(-1f, 1f) * size.height * 0.46f
-                        drawLine(Color(0xFF24E65A),
+                        drawLine(Color(visualizerColors.getOrElse(18) { 0xFFFFFFFF.toInt() }),
                             androidx.compose.ui.geometry.Offset(x1, y1),
                             androidx.compose.ui.geometry.Offset(x2, y2), 1.4f)
                     }
@@ -1117,13 +1121,29 @@ private fun ClassicPlayerWindow(
                     val gap = size.width * 0.012f
                     val barWidth = (size.width - gap * (spectrumLevels.size - 1)) / spectrumLevels.size
                     spectrumLevels.forEachIndexed { index, level ->
-                        val barHeight = (size.height * level.coerceIn(0f, 1f)).coerceAtLeast(1f)
+                        val normalized = level.coerceIn(0f, 1f)
                         val x = index * (barWidth + gap)
-                        drawRect(
-                            color = Color(0xFF24E65A),
-                            topLeft = androidx.compose.ui.geometry.Offset(x, size.height - barHeight),
-                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
-                        )
+                        val segments = 8
+                        val segmentGap = size.height * 0.035f
+                        val segmentHeight = (size.height - segmentGap * (segments - 1)) / segments
+                        val activeSegments = (normalized * segments).roundToInt().coerceIn(0, segments)
+                        for (segment in 0 until activeSegments) {
+                            val colorIndex = 17 - (segment * 15f / (segments - 1)).roundToInt()
+                            val top = size.height - (segment + 1) * segmentHeight - segment * segmentGap
+                            drawRect(
+                                color = Color(visualizerColors.getOrElse(colorIndex) { 0xFF24E65A.toInt() }),
+                                topLeft = androidx.compose.ui.geometry.Offset(x, top),
+                                size = androidx.compose.ui.geometry.Size(barWidth, segmentHeight)
+                            )
+                        }
+                        if (activeSegments > 0) {
+                            val peakTop = size.height - normalized * size.height
+                            drawRect(
+                                color = Color(visualizerColors.getOrElse(23) { 0xFF969696.toInt() }),
+                                topLeft = androidx.compose.ui.geometry.Offset(x, peakTop),
+                                size = androidx.compose.ui.geometry.Size(barWidth, 1f)
+                            )
+                        }
                     }
                 }
             }
