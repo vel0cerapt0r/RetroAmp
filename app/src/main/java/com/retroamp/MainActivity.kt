@@ -1754,6 +1754,7 @@ private fun ClassicPlaylistSideRail(
     pressedThumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     scrollFraction: Float = 0f,
     itemCount: Int = 0,
+    scale: Float = 1f,
     onScrollToFraction: (Float) -> Unit = {}
 ) {
     var dragging by remember { mutableStateOf(false) }
@@ -1777,7 +1778,7 @@ private fun ClassicPlaylistSideRail(
                 change.consume()
             }
         }) {
-        val tileHeight = ClassicSkinRegions.playlistSideRailTileHeight.dp.toPx()
+        val tileHeight = (ClassicSkinRegions.playlistSideRailTileHeight.dp * scale).toPx()
         val tileWidth = size.width.toInt().coerceAtLeast(1)
         var y = 0f
         while (y < size.height) {
@@ -1790,9 +1791,9 @@ private fun ClassicPlaylistSideRail(
         }
         val activeThumb = if (dragging) pressedThumbArtwork ?: thumbArtwork else thumbArtwork
         if (activeThumb != null && size.height > 0f) {
-            val thumbWidth = activeThumb.width.dp.toPx()
-            val thumbHeight = activeThumb.height.dp.toPx()
-            val thumbX = 5.dp.toPx()
+            val thumbWidth = (activeThumb.width.dp * scale).toPx()
+            val thumbHeight = (activeThumb.height.dp * scale).toPx()
+            val thumbX = (5.dp * scale).toPx()
             val thumbY = (size.height - thumbHeight).coerceAtLeast(0f) * scrollFraction.coerceIn(0f, 1f)
             drawImage(
                 activeThumb,
@@ -1851,18 +1852,21 @@ private fun ClassicPlaylistWindow(
         if (visiblePlayingIndex >= 0) playlistState.animateScrollToItem(visiblePlayingIndex)
         else playlistState.scrollToItem(0)
     }
-    ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, modifier, titleArtwork = titleArtwork) {
+    BoxWithConstraints(modifier) {
+        val scale = (maxWidth.value / ClassicSkinRegions.playlistHeaderWidth.toFloat()).coerceAtLeast(0.5f)
+        ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, Modifier.fillMaxSize(), titleArtwork = titleArtwork,
+            titleBarHeight = (ClassicSkinRegions.playlistHeaderHeight * scale).dp) {
         Box(Modifier.fillMaxSize().background(Color(playlistSkinColors.normalBackground))) {
             if (bottomBarArtwork != null) {
                 Image(
                     bitmap = bottomBarArtwork,
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxWidth().height(ClassicSkinRegions.playlistBottomBarHeight.dp)
+                    modifier = Modifier.fillMaxWidth().height(ClassicSkinRegions.playlistBottomBarHeight.dp * scale)
                         .align(Alignment.BottomCenter)
                 )
             }
-            Column(Modifier.fillMaxSize().padding(4.dp)) {
+            Column(Modifier.fillMaxSize().padding(4.dp * scale)) {
             Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(playlistSkinColors.normalBackground), Color(playlistSkinColors.normalBackground))))
                 .padding(horizontal = 5.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1915,7 +1919,7 @@ private fun ClassicPlaylistWindow(
                 Row(Modifier.weight(1f).fillMaxWidth().background(Color(playlistSkinColors.normalBackground))
                     .border(1.dp, Color(playlistSkinColors.normalText).copy(alpha = 0.45f))) {
                     if (leftBorderArtwork != null) {
-                        ClassicPlaylistSideRail(leftBorderArtwork, Modifier.width(12.dp))
+                        ClassicPlaylistSideRail(leftBorderArtwork, Modifier.width(12.dp * scale), scale = scale)
                     }
                     if (visibleTracks.isEmpty()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -1957,13 +1961,13 @@ private fun ClassicPlaylistWindow(
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
                                 color = Color(playlistSkinColors.normalText), fontSize = 8.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                PlaylistRowButton("▲", enabled = index > 0, palette = palette) {
+                                PlaylistRowButton("▲", enabled = index > 0, palette = palette, scale = scale) {
                                     onMoveTrack(index, index - 1)
                                 }
-                                PlaylistRowButton("▼", enabled = index < tracks.lastIndex, palette = palette) {
+                                PlaylistRowButton("▼", enabled = index < tracks.lastIndex, palette = palette, scale = scale) {
                                     onMoveTrack(index, index + 1)
                                 }
-                                PlaylistRowButton("×", enabled = true, destructive = true, palette = palette, iconArtwork = removeButtonArtwork) {
+                                PlaylistRowButton("×", enabled = true, destructive = true, palette = palette, scale = scale, iconArtwork = removeButtonArtwork) {
                                     onRemoveTrack(index)
                                 }
                             }
@@ -1973,7 +1977,8 @@ private fun ClassicPlaylistWindow(
                     if (rightRailArtwork != null) {
                         ClassicPlaylistSideRail(
                             rightRailArtwork,
-                            Modifier.width(ClassicSkinRegions.playlistRightRailWidth.dp),
+                            Modifier.width(ClassicSkinRegions.playlistRightRailWidth.dp * scale),
+                            scale = scale,
                             thumbArtwork = scrollbarThumbArtwork,
                             pressedThumbArtwork = scrollbarThumbPressedArtwork,
                             scrollFraction = PlaylistScrollMath.fraction(
@@ -1992,9 +1997,9 @@ private fun ClassicPlaylistWindow(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, pressedIconArtwork = addButtonPressedArtwork, onClick = onAddFiles)
+                ClassicTool("ADD", palette, scale = scale, iconArtwork = addButtonArtwork, pressedIconArtwork = addButtonPressedArtwork, onClick = onAddFiles)
                 ClassicTool(
-                    "REM", palette, iconArtwork = removeButtonArtwork, pressedIconArtwork = removeButtonPressedArtwork,
+                    "REM", palette, scale = scale, iconArtwork = removeButtonArtwork, pressedIconArtwork = removeButtonPressedArtwork,
                     enabled = if (selectionMode) visibleSelectedIndices.isNotEmpty() else playingIndex >= 0,
                     onClick = {
                         if (selectionMode) {
@@ -2005,15 +2010,16 @@ private fun ClassicPlaylistWindow(
                     }
                 )
                 if (selectionMode) {
-                    ClassicTool("UP", palette, enabled = visibleSelectedIndices.any { it > 0 && tracks[it - 1].uri.toString() !in selectedUris }) {
+                    ClassicTool("UP", palette, scale = scale, enabled = visibleSelectedIndices.any { it > 0 && tracks[it - 1].uri.toString() !in selectedUris }) {
                         onMoveSelectedTracks(-1, visibleSelectedUris)
                     }
-                    ClassicTool("DOWN", palette, enabled = visibleSelectedIndices.any { it < tracks.lastIndex && tracks[it + 1].uri.toString() !in selectedUris }) {
+                    ClassicTool("DOWN", palette, scale = scale, enabled = visibleSelectedIndices.any { it < tracks.lastIndex && tracks[it + 1].uri.toString() !in selectedUris }) {
                         onMoveSelectedTracks(1, visibleSelectedUris)
                     }
                     ClassicTool(
                         if (visibleTracks.isNotEmpty() && visibleSelectedCount == visibleTracks.size) "NONE" else "ALL",
                         palette,
+                        scale = scale,
                         iconArtwork = selectionButtonArtwork,
                         pressedIconArtwork = selectionButtonPressedArtwork,
                         enabled = visibleTracks.isNotEmpty(),
@@ -2027,7 +2033,7 @@ private fun ClassicPlaylistWindow(
                     )
                 }
                 ClassicTool(
-                    if (selectionMode) "DONE" else "SEL", palette,
+                    if (selectionMode) "DONE" else "SEL", palette, scale = scale,
                     enabled = tracks.isNotEmpty(),
                     onClick = {
                         if (selectionMode) {
@@ -2036,11 +2042,11 @@ private fun ClassicPlaylistWindow(
                         } else selectionMode = true
                     }
                 )
-                ClassicTool("DIR", palette, onClick = onAddFolder)
-                ClassicTool("SCAN", palette, onClick = onRescan)
-                ClassicTool(sortMode.name, palette, iconArtwork = sortButtonArtwork, pressedIconArtwork = sortButtonPressedArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
+                ClassicTool("DIR", palette, scale = scale, onClick = onAddFolder)
+                ClassicTool("SCAN", palette, scale = scale, onClick = onRescan)
+                ClassicTool(sortMode.name, palette, scale = scale, iconArtwork = sortButtonArtwork, pressedIconArtwork = sortButtonPressedArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
                 Spacer(Modifier.weight(1f))
-                ClassicTool("NEW", palette, onClick = onNewPlaylist)
+                ClassicTool("NEW", palette, scale = scale, onClick = onNewPlaylist)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (selectionMode) "${selectedIndices.size} SELECTED / ${tracks.size} TRACKS" else "${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(playlistSkinColors.normalText), fontSize = 7.sp)
@@ -2049,6 +2055,7 @@ private fun ClassicPlaylistWindow(
             }
             }
         }
+    }
     }
 }
 
@@ -2183,6 +2190,7 @@ private fun PlaylistRowButton(
     palette: SkinPalette,
     destructive: Boolean = false,
     iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    scale: Float = 1f,
     onClick: () -> Unit
 ) {
     val foreground = when {
@@ -2191,13 +2199,13 @@ private fun PlaylistRowButton(
         else -> Color(0xFFD8E5F0)
     }
     Box(
-        Modifier.size(width = 23.dp, height = 20.dp)
+        Modifier.size(width = 23.dp * scale, height = 20.dp * scale)
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(Color(0xFF405A70), Color(0xFF172635))
                 )
             )
-            .border(1.dp, if (enabled) Color(palette.muted) else Color(0xFF293541))
+            .border(1.dp * scale, if (enabled) Color(palette.muted) else Color(0xFF293541))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = when (label) {
@@ -2211,7 +2219,7 @@ private fun PlaylistRowButton(
     ) {
         if (iconArtwork != null) Image(iconArtwork, contentDescription = null,
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        else Text(label, color = foreground, fontSize = 9.sp,
+        else Text(label, color = foreground, fontSize = 9.sp * scale,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
@@ -2221,6 +2229,7 @@ private fun ClassicTool(
     label: String, palette: SkinPalette,
     iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     pressedIconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    scale: Float = 1f,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
@@ -2234,7 +2243,7 @@ private fun ClassicTool(
                     listOf(Color(0xFF354B60), Color(0xFF172635))
                 )
             )
-            .border(1.dp, Color(palette.muted).copy(alpha = if (enabled) .85f else .35f))
+            .border(1.dp * scale, Color(palette.muted).copy(alpha = if (enabled) .85f else .35f))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -2258,20 +2267,20 @@ private fun ClassicTool(
                 "NEW" -> "Create playlist"
                 else -> label
             } }
-            .padding(horizontal = 7.dp, vertical = 5.dp),
+            .padding(horizontal = 7.dp * scale, vertical = 5.dp * scale),
         contentAlignment = Alignment.Center
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp * scale)) {
             if (iconArtwork != null) Image(
                 if (pressed) pressedIconArtwork ?: iconArtwork else iconArtwork,
                 contentDescription = null,
-                modifier = Modifier.size(22.dp, 18.dp),
+                modifier = Modifier.size(22.dp * scale, 18.dp * scale),
                 contentScale = ContentScale.FillBounds
             )
             Text(
                 label,
                 color = foreground,
-                fontSize = 8.sp,
+                fontSize = 8.sp * scale,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
             )
