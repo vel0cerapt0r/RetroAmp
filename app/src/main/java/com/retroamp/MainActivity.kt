@@ -967,6 +967,10 @@ private fun ClassicPlayerWindow(
     onToggleShuffle: () -> Unit, onToggleRepeat: () -> Unit, onToggleEqualizer: () -> Unit, onTogglePlaylist: () -> Unit
 ) {
     val skinBitmap = remember(mainSkinArtwork) { mainSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val titlebarBitmap = remember(titlebarSkinArtwork) { titlebarSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val textBitmap = remember(textSkinArtwork) { textSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val monoStereoBitmap = remember(monoStereoSkinArtwork) { monoStereoSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
+    val playPauseBitmap = remember(playPauseSkinArtwork) { playPauseSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
     val transportBitmap = remember(transportSkinArtwork) { transportSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
     val positionBitmap = remember(positionSkinArtwork) { positionSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
     val volumeBitmap = remember(volumeSkinArtwork) { volumeSkinArtwork?.let { decodeSkinBitmap(it)?.asImageBitmap() } }
@@ -983,18 +987,113 @@ private fun ClassicPlayerWindow(
         BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
             val scale = maxWidth / 275f
             Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize())
-            Text(selectedTrack?.title ?: "RETROAMP", color = Color(0xFF35F05A), fontSize = 9.sp,
-                maxLines = 1, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                modifier = Modifier.offset(x = scale * 108f, y = scale * 5f)
-                    .width(scale * 155f).basicMarquee(iterations = Int.MAX_VALUE))
-            Text(selectedTrack?.artist?.takeIf { it.isNotBlank() } ?: "CLASSIC AUDIO PLAYER",
-                color = Color(0xFFB8C7D6), fontSize = 7.sp, maxLines = 1,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                modifier = Modifier.offset(x = scale * 108f, y = scale * 19f)
-                    .width(scale * 155f))
+
+            if (titlebarBitmap != null) {
+                Canvas(Modifier.fillMaxWidth().height(scale * 14f)) {
+                    val source = WinampTitlebarSprites.selectedBackground
+                    if (source.fits(titlebarBitmap.width, titlebarBitmap.height)) {
+                        drawImage(
+                            titlebarBitmap,
+                            srcOffset = IntOffset(source.x, source.y),
+                            srcSize = IntSize(source.width, source.height),
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                        )
+                    }
+                }
+                listOf(
+                    WinampTitlebarSprites.options,
+                    WinampTitlebarSprites.minimize,
+                    WinampTitlebarSprites.shade,
+                    WinampTitlebarSprites.close
+                ).zip(WinampTitlebarSprites.targets).forEach { (source, target) ->
+                    Canvas(
+                        Modifier.offset(x = scale * target.x.toFloat(), y = scale * target.y.toFloat())
+                            .size(width = scale * target.width.toFloat(), height = scale * target.height.toFloat())
+                    ) {
+                        if (source.fits(titlebarBitmap.width, titlebarBitmap.height)) {
+                            drawImage(
+                                titlebarBitmap,
+                                srcOffset = IntOffset(source.x, source.y),
+                                srcSize = IntSize(source.width, source.height),
+                                dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                            )
+                        }
+                    }
+                }
+            }
+
+            val marqueeText = selectedTrack?.let { track ->
+                if (track.artist.isBlank()) track.title else "${track.artist} - ${track.title}"
+            } ?: "RETROAMP"
+            if (textBitmap != null) {
+                Canvas(
+                    Modifier.offset(x = scale * 111f, y = scale * 27f)
+                        .size(width = scale * 154f, height = scale * 6f)
+                ) {
+                    val glyphWidth = size.height * WinampBitmapFont.GLYPH_WIDTH / WinampBitmapFont.GLYPH_HEIGHT
+                    val maxGlyphs = (size.width / glyphWidth).toInt().coerceAtLeast(0)
+                    marqueeText.take(maxGlyphs).forEachIndexed { index, character ->
+                        val source = WinampBitmapFont.glyph(character) ?: return@forEachIndexed
+                        if (source.fits(textBitmap.width, textBitmap.height)) {
+                            drawImage(
+                                textBitmap,
+                                srcOffset = IntOffset(source.x, source.y),
+                                srcSize = IntSize(source.width, source.height),
+                                dstOffset = IntOffset((index * glyphWidth).toInt(), 0),
+                                dstSize = IntSize(glyphWidth.toInt().coerceAtLeast(1), size.height.toInt())
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    marqueeText,
+                    color = Color(0xFF35F05A),
+                    fontSize = 6.sp,
+                    maxLines = 1,
+                    modifier = Modifier.offset(x = scale * 111f, y = scale * 24f).width(scale * 154f)
+                )
+            }
+
+            if (playPauseBitmap != null) {
+                val indicator = when {
+                    playing -> SpriteRect(0, 0, 9, 9)
+                    selectedTrack != null -> SpriteRect(9, 0, 9, 9)
+                    else -> SpriteRect(18, 0, 9, 9)
+                }
+                Canvas(Modifier.offset(x = scale * 24f, y = scale * 28f).size(scale * 9f)) {
+                    if (indicator.fits(playPauseBitmap.width, playPauseBitmap.height)) {
+                        drawImage(
+                            playPauseBitmap,
+                            srcOffset = IntOffset(indicator.x, indicator.y),
+                            srcSize = IntSize(indicator.width, indicator.height),
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                        )
+                    }
+                }
+            }
+
+            if (monoStereoBitmap != null) {
+                val mono = SpriteRect(29, 12, 27, 12)
+                val stereo = SpriteRect(0, 0, 29, 12)
+                Canvas(Modifier.offset(x = scale * 212f, y = scale * 41f).size(scale * 27f, scale * 12f)) {
+                    if (mono.fits(monoStereoBitmap.width, monoStereoBitmap.height)) {
+                        drawImage(monoStereoBitmap, srcOffset = IntOffset(mono.x, mono.y),
+                            srcSize = IntSize(mono.width, mono.height),
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    }
+                }
+                Canvas(Modifier.offset(x = scale * 239f, y = scale * 41f).size(scale * 29f, scale * 12f)) {
+                    if (stereo.fits(monoStereoBitmap.width, monoStereoBitmap.height)) {
+                        drawImage(monoStereoBitmap, srcOffset = IntOffset(stereo.x, stereo.y),
+                            srcSize = IntSize(stereo.width, stereo.height),
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    }
+                }
+            }
+
             Canvas(
-                Modifier.offset(x = scale * 24f, y = scale * 35f)
+                Modifier.offset(x = scale * 24f, y = scale * 43f)
                     .size(width = scale * 78f, height = scale * 15f)
                     .clickable { waveformMode = !waveformMode }
             ) {
@@ -1049,14 +1148,20 @@ private fun ClassicPlayerWindow(
                     }
                 }
                 Box(
-                    Modifier.offset(x = scale * 35f, y = scale * 24f)
-                        .size(width = scale * 68f, height = scale * 18f)
+                    Modifier.offset(x = scale * 39f, y = scale * 26f)
+                        .size(width = scale * 59f, height = scale * 13f)
                         .clickable { remainingTime = !remainingTime },
                     contentAlignment = Alignment.CenterStart
                 ) {
                     if (timeDisplay.negative) {
-                        Text("−", color = Color(0xFF00FF00), fontSize = 8.sp,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        Canvas(Modifier.size(width = scale * 5f, height = scale * 1f)) {
+                            val minus = SpriteRect(20, 6, 5, 1)
+                            if (minus.fits(numbersBitmap.width, numbersBitmap.height)) {
+                                drawImage(numbersBitmap, srcOffset = IntOffset(minus.x, minus.y),
+                                    srcSize = IntSize(minus.width, minus.height),
+                                    dstSize = IntSize(size.width.toInt(), size.height.toInt().coerceAtLeast(1)))
+                            }
+                        }
                     }
                 }
             }
