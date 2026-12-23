@@ -22,10 +22,14 @@ class WinampToggleSpritesTest {
     @Test
     fun mapsEqualizerAndPlaylistThreeStateSwitches() {
         assertEquals(SpriteRect(0, 61, 23, 12), WinampToggleSprites.equalizer.source(false))
+        assertEquals(SpriteRect(46, 61, 23, 12), WinampToggleSprites.equalizer.source(false, true))
         assertEquals(SpriteRect(0, 73, 23, 12), WinampToggleSprites.equalizer.source(true))
+        assertEquals(SpriteRect(46, 73, 23, 12), WinampToggleSprites.equalizer.source(true, true))
         assertEquals(SpriteRect(219, 58, 23, 12), WinampToggleSprites.equalizer.target)
         assertEquals(SpriteRect(23, 61, 23, 12), WinampToggleSprites.playlist.source(false))
+        assertEquals(SpriteRect(69, 61, 23, 12), WinampToggleSprites.playlist.source(false, true))
         assertEquals(SpriteRect(23, 73, 23, 12), WinampToggleSprites.playlist.source(true))
+        assertEquals(SpriteRect(69, 73, 23, 12), WinampToggleSprites.playlist.source(true, true))
         assertEquals(SpriteRect(242, 58, 23, 12), WinampToggleSprites.playlist.target)
     }
 }
