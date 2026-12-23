@@ -1282,11 +1282,17 @@ private fun ClassicPlayerWindow(
                 )
                 toggles.forEach { (toggleState, action) ->
                     val (sprite, enabled) = toggleState
-                    val source = sprite.source(enabled)
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
+                    val source = sprite.source(enabled, pressed)
                     Canvas(
                         Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                             .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
-                            .clickable(onClick = action)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = action
+                            )
                     ) {
                         drawImage(shuffleRepeatBitmap, srcOffset = IntOffset(source.x, source.y),
                             srcSize = IntSize(source.width, source.height),
@@ -1296,11 +1302,17 @@ private fun ClassicPlayerWindow(
             }
             if (equalizerToggleBitmap != null) {
                 val sprite = WinampToggleSprites.equalizer
-                val source = sprite.source(equalizerVisible)
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressed by interactionSource.collectIsPressedAsState()
+                val source = sprite.source(equalizerVisible, pressed)
                 Canvas(
                     Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                         .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
-                        .clickable(onClick = onToggleEqualizer)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onToggleEqualizer
+                        )
                 ) {
                     drawImage(equalizerToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
@@ -1309,12 +1321,19 @@ private fun ClassicPlayerWindow(
             }
             if (playlistToggleBitmap != null) {
                 val sprite = WinampToggleSprites.playlist
-                val source = sprite.source(playlistVisible)
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressed by interactionSource.collectIsPressedAsState()
+                val source = sprite.source(playlistVisible, pressed)
                 Canvas(
                     Modifier.offset(x = scale * sprite.target.x.toFloat(), y = scale * sprite.target.y.toFloat())
                         .size(width = scale * sprite.target.width.toFloat(), height = scale * sprite.target.height.toFloat())
-                        .clickable(onClick = onTogglePlaylist)
-                ) {                    drawImage(playlistToggleBitmap, srcOffset = IntOffset(source.x, source.y),
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onTogglePlaylist
+                        )
+                ) {
+                    drawImage(playlistToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
                         dstSize = IntSize(size.width.toInt(), size.height.toInt()))
                 }
@@ -1425,16 +1444,25 @@ private fun ClassicEqualizerWindow(
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     var presetsExpanded by remember { mutableStateOf(false) }
+    val onInteractionSource = remember { MutableInteractionSource() }
+    val onPressed by onInteractionSource.collectIsPressedAsState()
+    val presetsInteractionSource = remember { MutableInteractionSource() }
+    val presetsPressed by presetsInteractionSource.collectIsPressedAsState()
 
     val regionClip = regionMask?.let { Modifier.clip(WinampSkinRegionShape(it)) } ?: Modifier
     BoxWithConstraints(modifier.aspectRatio(275f / 116f).then(regionClip)) {
         val unit = maxWidth / 275f
         val backgroundRegion = ClassicSkinRegions.equalizerBackground
         val titleRegion = ClassicSkinRegions.equalizerTitlebarSelected
-        val onRegion = if (enabled) ClassicSkinRegions.equalizerOnButtonSelected
-            else ClassicSkinRegions.equalizerOnButton
+        val onRegion = when {
+            enabled && onPressed -> ClassicSkinRegions.equalizerOnButtonSelectedPressed
+            enabled -> ClassicSkinRegions.equalizerOnButtonSelected
+            onPressed -> ClassicSkinRegions.equalizerOnButtonPressed
+            else -> ClassicSkinRegions.equalizerOnButton
+        }
         val graphRegion = ClassicSkinRegions.equalizerGraphBackground
-        val presetsRegion = ClassicSkinRegions.equalizerPresetsButton
+        val presetsRegion = if (presetsPressed) ClassicSkinRegions.equalizerPresetsButtonPressed
+            else ClassicSkinRegions.equalizerPresetsButton
 
         Canvas(Modifier.fillMaxSize()) {
             val bitmap = equalizerBitmap
@@ -1507,7 +1535,10 @@ private fun ClassicEqualizerWindow(
         Box(
             Modifier.offset(x = unit * 14f, y = unit * 18f)
                 .size(width = unit * 26f, height = unit * 12f)
-                .clickable {
+                .clickable(
+                    interactionSource = onInteractionSource,
+                    indication = null
+                ) {
                     enabled = !enabled
                     EqualizerSettings.enabled = enabled
                     EqualizerSettingsStore(context).save()
@@ -1518,7 +1549,12 @@ private fun ClassicEqualizerWindow(
             Modifier.offset(x = unit * 217f, y = unit * 18f)
                 .size(width = unit * 44f, height = unit * 12f)
         ) {
-            Box(Modifier.fillMaxSize().clickable { presetsExpanded = true })
+            Box(
+                Modifier.fillMaxSize().clickable(
+                    interactionSource = presetsInteractionSource,
+                    indication = null
+                ) { presetsExpanded = true }
+            )
             DropdownMenu(
                 expanded = presetsExpanded,
                 onDismissRequest = { presetsExpanded = false }
