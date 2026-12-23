@@ -109,6 +109,8 @@ class MainActivity : ComponentActivity() {
     private var shuffleRepeatSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var equalizerToggleSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var playlistToggleSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var equalizerWindowSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var playlistWindowSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var shuffleEnabled by mutableStateOf(false)
     private var repeatEnabled by mutableStateOf(false)
     private var playbackVolume by mutableStateOf(1f)
@@ -226,6 +228,8 @@ class MainActivity : ComponentActivity() {
                         shuffleRepeatSkinArtwork = shuffleRepeatSkinArtwork,
                         equalizerToggleSkinArtwork = equalizerToggleSkinArtwork,
                         playlistToggleSkinArtwork = playlistToggleSkinArtwork,
+                        equalizerWindowSkinArtwork = equalizerWindowSkinArtwork,
+                        playlistWindowSkinArtwork = playlistWindowSkinArtwork,
                         shuffleEnabled = shuffleEnabled,
                         repeatEnabled = repeatEnabled,
                         playbackTimeSeconds = playbackPositionMs / 1000L,
@@ -382,6 +386,8 @@ class MainActivity : ComponentActivity() {
         // EQ and Playlist toggle sprites both live in SHUFREP.BMP, not EQMAIN/PLEDIT.
         equalizerToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
         playlistToggleSkinArtwork = skinStore.skinAsset(selectedSkin.id, "shufrep.bmp")
+        equalizerWindowSkinArtwork = skinStore.skinAsset(selectedSkin.id, "eqmain.bmp")
+        playlistWindowSkinArtwork = skinStore.skinAsset(selectedSkin.id, "pledit.bmp")
     }
 
     private fun createSkin(name: String, palette: SkinPalette) {
@@ -595,6 +601,7 @@ private fun RetroAmpScreen(
     positionSkinArtwork: ByteArray?, positionProgress: Float,
     volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
+    equalizerWindowSkinArtwork: ByteArray?, playlistWindowSkinArtwork: ByteArray?,
     shuffleEnabled: Boolean, repeatEnabled: Boolean,
     collections: List<MusicCollection>, folderCount: Int, fileCount: Int,
     onTrackSelected: (Track) -> Unit, onPlayPause: () -> Unit,
@@ -637,11 +644,11 @@ private fun RetroAmpScreen(
                         ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
-                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerToggleSkinArtwork)
+                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork)
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistToggleSkinArtwork
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistWindowSkinArtwork
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
@@ -657,7 +664,7 @@ private fun RetroAmpScreen(
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
                                 onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, { pendingRenameCollection = it; renameText = it.name }, onRescan)
-                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxWidth(), palette, equalizerToggleSkinArtwork)
+                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxWidth(), palette, equalizerWindowSkinArtwork)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
                             onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistToggleSkinArtwork
