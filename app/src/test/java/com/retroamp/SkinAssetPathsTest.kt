@@ -46,8 +46,10 @@ class SkinAssetPathsTest {
     }
 
     @Test fun playlistActionButtonSpritesHaveClassicDimensions() {
-        assertEquals(ClassicSkinRegion(14, 80, 22, 18), ClassicSkinRegions.playlistAddButton)
-        assertEquals(ClassicSkinRegion(43, 80, 22, 18), ClassicSkinRegions.playlistRemoveButton)
+        assertEquals(ClassicSkinRegion(0, 149, 22, 18), ClassicSkinRegions.playlistAddButton)
+        assertEquals(ClassicSkinRegion(54, 149, 22, 18), ClassicSkinRegions.playlistRemoveButton)
+        assertEquals(ClassicSkinRegion(104, 149, 22, 18), ClassicSkinRegions.playlistSelectionButton)
+        assertEquals(ClassicSkinRegion(154, 149, 22, 18), ClassicSkinRegions.playlistMiscButton)
         assertEquals(true, ClassicSkinRegions.playlistAddButton.fits(280, 186))
         assertEquals(true, ClassicSkinRegions.playlistRemoveButton.fits(280, 186))
         assertEquals(false, ClassicSkinRegions.playlistRemoveButton.fits(92, 85))
@@ -95,9 +97,10 @@ class SkinAssetPathsTest {
         assertEquals(ClassicSkinRegion(0, 42, 12, 29), ClassicSkinRegions.playlistLeftBorder)
         assertEquals(ClassicSkinRegion(0, 72, 125, 38), ClassicSkinRegions.playlistBottomLeft)
         assertEquals(ClassicSkinRegion(126, 72, 150, 38), ClassicSkinRegions.playlistBottomRight)
-        assertEquals(ClassicSkinRegion(14, 80, 22, 18), ClassicSkinRegions.playlistAddButton)
-        assertEquals(ClassicSkinRegion(43, 80, 22, 18), ClassicSkinRegions.playlistRemoveButton)
-        assertEquals(ClassicSkinRegion(232, 80, 22, 18), ClassicSkinRegions.playlistListButton)
+        assertEquals(ClassicSkinRegion(0, 149, 22, 18), ClassicSkinRegions.playlistAddButton)
+        assertEquals(ClassicSkinRegion(54, 149, 22, 18), ClassicSkinRegions.playlistRemoveButton)
+        assertEquals(ClassicSkinRegion(104, 149, 22, 18), ClassicSkinRegions.playlistSelectionButton)
+        assertEquals(ClassicSkinRegion(154, 149, 22, 18), ClassicSkinRegions.playlistMiscButton)
         listOf(
             ClassicSkinRegions.playlistTopLeftActive,
             ClassicSkinRegions.playlistTopFillerActive,
@@ -107,7 +110,8 @@ class SkinAssetPathsTest {
             ClassicSkinRegions.playlistBottomRight,
             ClassicSkinRegions.playlistAddButton,
             ClassicSkinRegions.playlistRemoveButton,
-            ClassicSkinRegions.playlistListButton
+            ClassicSkinRegions.playlistSelectionButton,
+            ClassicSkinRegions.playlistMiscButton
         ).forEach { assertEquals(true, it.fits(280, 186)) }
         assertEquals(false, ClassicSkinRegions.playlistBottomRight.fits(280, 100))
     }
