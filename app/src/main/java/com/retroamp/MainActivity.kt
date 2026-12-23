@@ -47,6 +47,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -1260,6 +1262,7 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
+    var presetsExpanded by remember { mutableStateOf(false) }
     val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
     ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier,
         titleArtwork = titleArtwork, titleBarHeight = 14.dp, titleTextOverlay = true,
@@ -1277,6 +1280,37 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
                     color = Color(if (enabled) 0xFF91D6A0 else 0xFF8997A5),
                     fontSize = 7.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Box {
+                    TextButton(
+                        onClick = { presetsExpanded = true },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            EqualizerPresets.match(gains, preampDb)?.name ?: "PRESETS",
+                            color = Color(palette.accent),
+                            fontSize = 7.sp,
+                            maxLines = 1
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = presetsExpanded,
+                        onDismissRequest = { presetsExpanded = false }
+                    ) {
+                        EqualizerPresets.all.forEach { preset ->
+                            DropdownMenuItem(
+                                text = { Text(preset.name) },
+                                onClick = {
+                                    EqualizerSettings.setGains(preset.bandGainsDb.toFloatArray())
+                                    EqualizerSettings.preampDb = preset.preampDb
+                                    gains = preset.bandGainsDb
+                                    preampDb = preset.preampDb
+                                    EqualizerSettingsStore(context).save()
+                                    presetsExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 Text("PREAMP", color = Color(0xFFAAB9C8), fontSize = 7.sp)
                 Text("%+.1f dB".format(preampDb), color = Color(0xFFE0E8F0), fontSize = 7.sp)
@@ -1386,7 +1420,10 @@ private fun ClassicEqualizerSlider(
                         change.consume()
                         latestOnGainChange.value(
                             EqualizerUiMath.gainAfterDrag(
-                                latestGainDb.value, drag.y, size.height.toFloat()
+                                latestGainDb.value,
+                                drag.y,
+                                size.height.toFloat(),
+                                if (thumbArtwork != null) 11.dp.toPx() else 6f
                             )
                         )
                     }
@@ -1394,7 +1431,11 @@ private fun ClassicEqualizerSlider(
                 .pointerInput(label) {
                     detectTapGestures { offset ->
                         latestOnGainChange.value(
-                            EqualizerUiMath.gainAtPosition(offset.y, size.height.toFloat())
+                            EqualizerUiMath.gainAtPosition(
+                                offset.y,
+                                size.height.toFloat(),
+                                if (thumbArtwork != null) 11.dp.toPx() else 6f
+                            )
                         )
                     }
                 },
