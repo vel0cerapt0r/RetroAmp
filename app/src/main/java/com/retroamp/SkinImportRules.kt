@@ -2,7 +2,7 @@ package com.retroamp
 
 internal object SkinImportRules {
     fun displayName(displayName: String): String {
-        val fileName = displayName.substringAfterLast('/').substringAfterLast('\\')
+        val fileName = displayName.substringAfterLast('/').substringAfterLast('\\').trim()
         val withoutExtension = if (fileName.endsWith(".wsz", ignoreCase = true)) {
             fileName.dropLast(4)
         } else {
