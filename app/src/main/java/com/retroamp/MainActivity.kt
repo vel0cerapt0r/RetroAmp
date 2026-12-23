@@ -1684,7 +1684,7 @@ private fun ClassicEqualizerSlider(
                         EqualizerUiMath.gainAfterDrag(
                             latestGainDb.value,
                             drag.y,
-                            size.height.toFloat(),
+                            size.height * 62f / 63f,
                             size.height * 11f / 63f
                         )
                     )
@@ -1722,7 +1722,8 @@ private fun ClassicEqualizerSlider(
 
             val thumbHeight = size.height * 11f / 63f
             val thumbWidth = size.width * 11f / 14f
-            val thumbTop = (1f - EqualizerUiMath.levelFraction(gainDb)) * (size.height - thumbHeight)
+            val sliderTravel = (size.height * 62f / 63f - thumbHeight).coerceAtLeast(0f)
+            val thumbTop = (1f - EqualizerUiMath.levelFraction(gainDb)) * sliderTravel
             val thumbLeft = (size.width - thumbWidth) / 2f
             val thumbRegion = if (dragging) ClassicSkinRegions.equalizerSliderThumbPressed
                 else ClassicSkinRegions.equalizerSliderThumb
