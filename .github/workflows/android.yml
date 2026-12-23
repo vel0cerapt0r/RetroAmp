@@ -34,7 +34,7 @@ jobs:
 
       - name: Prepare permanent release signing key
         id: signing
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           KEYSTORE_BASE64: ${{ secrets.RETROAMP_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.RETROAMP_KEYSTORE_PASSWORD }}
@@ -100,7 +100,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed GitHub Release
-        if: github.event_name == 'push' && steps.signing.outputs.ready == 'true'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' && steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
