@@ -5,7 +5,11 @@ data class SpriteRect(
     val y: Int,
     val width: Int,
     val height: Int
-)
+) {
+    fun fits(bitmapWidth: Int, bitmapHeight: Int): Boolean =
+        x >= 0 && y >= 0 && width > 0 && height > 0 &&
+            x + width <= bitmapWidth && y + height <= bitmapHeight
+}
 
 data class WinampTransportSprite(
     val normalSource: SpriteRect,
