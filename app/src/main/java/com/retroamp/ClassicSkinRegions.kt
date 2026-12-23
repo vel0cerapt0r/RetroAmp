@@ -1,5 +1,7 @@
 package com.retroamp
 
+import kotlin.math.roundToInt
+
 internal data class ClassicSkinRegion(
     val x: Int,
     val y: Int,
@@ -15,24 +17,37 @@ internal object ClassicSkinRegions {
     fun hasCompletePlaylistSpriteSheet(width: Int, height: Int): Boolean =
         width >= 280 && height >= 186
 
-    // eqmain.bmp stores a 275x14 titlebar followed by a 275x102 display.
-    val equalizerTitlebar = ClassicSkinRegion(0, 0, 275, 14)
-    val equalizerBackground = ClassicSkinRegion(0, 14, 275, 102)
-    val equalizerPreampTrack = ClassicSkinRegion(21, 38, 14, 63)
-    val equalizerBandTracks = listOf(
-        ClassicSkinRegion(78, 38, 14, 63),
-        ClassicSkinRegion(96, 38, 14, 63),
-        ClassicSkinRegion(114, 38, 14, 63),
-        ClassicSkinRegion(132, 38, 14, 63),
-        ClassicSkinRegion(150, 38, 14, 63),
-        ClassicSkinRegion(168, 38, 14, 63),
-        ClassicSkinRegion(186, 38, 14, 63),
-        ClassicSkinRegion(204, 38, 14, 63),
-        ClassicSkinRegion(222, 38, 14, 63),
-        ClassicSkinRegion(240, 38, 14, 63)
-    )
+    // Winamp 2.x EQMAIN is a sprite atlas: the complete 275x116 window is at
+    // the top, title bars and controls are below it, and slider tracks are a
+    // 14-column x 2-row state atlas.
+    val equalizerBackground = ClassicSkinRegion(0, 0, 275, 116)
+    val equalizerTitlebar = ClassicSkinRegion(0, 149, 275, 14)
+    val equalizerTitlebarSelected = ClassicSkinRegion(0, 134, 275, 14)
+    val equalizerSliderSpriteSheet = ClassicSkinRegion(13, 164, 209, 129)
     val equalizerSliderThumb = ClassicSkinRegion(0, 164, 11, 11)
     val equalizerSliderThumbPressed = ClassicSkinRegion(0, 176, 11, 11)
+    val equalizerOnButton = ClassicSkinRegion(10, 119, 26, 12)
+    val equalizerOnButtonSelected = ClassicSkinRegion(69, 119, 26, 12)
+    val equalizerOnButtonPressed = ClassicSkinRegion(128, 119, 26, 12)
+    val equalizerOnButtonSelectedPressed = ClassicSkinRegion(187, 119, 26, 12)
+    val equalizerAutoButton = ClassicSkinRegion(36, 119, 32, 12)
+    val equalizerPresetsButton = ClassicSkinRegion(224, 164, 44, 12)
+    val equalizerGraphBackground = ClassicSkinRegion(0, 294, 113, 19)
+    val equalizerGraphLineColors = ClassicSkinRegion(115, 294, 1, 19)
+    val equalizerBandPositions = listOf(
+        78, 96, 114, 132, 150, 168, 186, 204, 222, 240
+    )
+
+    fun equalizerTrack(gainDb: Float): ClassicSkinRegion {
+        val value = (EqualizerUiMath.levelFraction(gainDb) * 100f).roundToInt()
+        val frame = (value / 100f * 27f).roundToInt()
+        return ClassicSkinRegion(
+            x = 13 + (frame % 14) * 15,
+            y = 164 + (frame / 14) * 65,
+            width = 14,
+            height = 63
+        )
+    }
 
     // pledit.bmp stores the active playlist titlebar at this sprite-sheet location.
     val playlistTitlebar = ClassicSkinRegion(26, 0, 100, 20)
