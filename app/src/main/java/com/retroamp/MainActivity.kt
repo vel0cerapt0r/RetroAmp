@@ -1793,9 +1793,13 @@ private fun ClassicPlaylistWindow(
     val scrollbarThumbArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistScrollbarThumb) } }
     val scrollbarThumbPressedArtwork = remember(artwork) { artwork?.let { decodeClassicPlaylistSpriteRegion(it, ClassicSkinRegions.playlistScrollbarThumbPressed) } }
     val addButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButton) } }
+    val addButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButtonPressed) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
+    val removeButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButtonPressed) } }
     val miscButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButton) } }
+    val miscButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButtonPressed) } }
     val selectionButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButton) } }
+    val selectionButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButtonPressed) } }
     var selectionMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf(PlaylistSortMode.TITLE) }
@@ -1962,9 +1966,9 @@ private fun ClassicPlaylistWindow(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, onClick = onAddFiles)
+                ClassicTool("ADD", palette, iconArtwork = addButtonArtwork, pressedIconArtwork = addButtonPressedArtwork, onClick = onAddFiles)
                 ClassicTool(
-                    "REM", palette, iconArtwork = removeButtonArtwork,
+                    "REM", palette, iconArtwork = removeButtonArtwork, pressedIconArtwork = removeButtonPressedArtwork,
                     enabled = if (selectionMode) visibleSelectedIndices.isNotEmpty() else playingIndex >= 0,
                     onClick = {
                         if (selectionMode) {
@@ -1997,6 +2001,7 @@ private fun ClassicPlaylistWindow(
                 ClassicTool(
                     if (selectionMode) "DONE" else "SEL", palette,
                     iconArtwork = selectionButtonArtwork,
+                    pressedIconArtwork = selectionButtonPressedArtwork,
                     enabled = tracks.isNotEmpty(),
                     onClick = {
                         if (selectionMode) {
@@ -2007,7 +2012,7 @@ private fun ClassicPlaylistWindow(
                 )
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
-                ClassicTool(sortMode.name, palette, iconArtwork = miscButtonArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
+                ClassicTool(sortMode.name, palette, iconArtwork = miscButtonArtwork, pressedIconArtwork = miscButtonPressedArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
                 Spacer(Modifier.weight(1f))
                 ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
@@ -2189,10 +2194,13 @@ private fun PlaylistRowButton(
 private fun ClassicTool(
     label: String, palette: SkinPalette,
     iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    pressedIconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val foreground = if (enabled) Color(palette.accent) else Color(0xFF657586)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     Box(
         Modifier
             .background(
@@ -2201,7 +2209,13 @@ private fun ClassicTool(
                 )
             )
             .border(1.dp, Color(palette.muted).copy(alpha = if (enabled) .85f else .35f))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
             .semantics { contentDescription = when (label) {
                 "ADD" -> "Add audio files"
                 "REM" -> "Remove selected tracks"
@@ -2222,8 +2236,12 @@ private fun ClassicTool(
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (iconArtwork != null) Image(iconArtwork, contentDescription = null,
-                modifier = Modifier.size(22.dp, 18.dp), contentScale = ContentScale.FillBounds)
+            if (iconArtwork != null) Image(
+                if (pressed) pressedIconArtwork ?: iconArtwork else iconArtwork,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp, 18.dp),
+                contentScale = ContentScale.FillBounds
+            )
             Text(
                 label,
                 color = foreground,
