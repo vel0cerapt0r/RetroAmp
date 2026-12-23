@@ -85,5 +85,7 @@ internal object ClassicSkinRegions {
     val playlistSelectionButtonPressed = ClassicSkinRegion(127, 149, 22, 18)
     val playlistMiscButton = ClassicSkinRegion(154, 149, 22, 18)
     val playlistMiscButtonPressed = ClassicSkinRegion(177, 149, 22, 18)
+    val playlistSortButton = ClassicSkinRegion(154, 111, 22, 18)
+    val playlistSortButtonPressed = ClassicSkinRegion(177, 111, 22, 18)
     val playlistListButton = ClassicSkinRegion(232, 80, 22, 18)
 }
