@@ -16,7 +16,9 @@ class ClassicSkinRegionsTest {
     fun equalizerTrackFramesFollowTheOriginalTwentyEightSpriteAtlas() {
         assertEquals(ClassicSkinRegion(13, 164, 14, 63), ClassicSkinRegions.equalizerTrack(-12f))
         assertEquals(ClassicSkinRegion(13, 229, 14, 63), ClassicSkinRegions.equalizerTrack(0f))
+        assertEquals(ClassicSkinRegion(13, 229, 14, 63), ClassicSkinRegions.equalizerTrack(0.01f))
         assertEquals(ClassicSkinRegion(208, 229, 14, 63), ClassicSkinRegions.equalizerTrack(12f))
+        assertEquals(ClassicSkinRegion(224, 176, 44, 12), ClassicSkinRegions.equalizerPresetsButtonPressed)
     }
 
     @Test
@@ -28,6 +30,7 @@ class ClassicSkinRegionsTest {
             ClassicSkinRegions.equalizerOnButtonSelectedPressed,
             ClassicSkinRegions.equalizerAutoButton,
             ClassicSkinRegions.equalizerPresetsButton,
+            ClassicSkinRegions.equalizerPresetsButtonPressed,
             ClassicSkinRegions.equalizerGraphBackground,
             ClassicSkinRegions.equalizerGraphLineColors,
             ClassicSkinRegions.equalizerSliderThumb,
