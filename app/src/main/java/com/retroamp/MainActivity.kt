@@ -1695,7 +1695,7 @@ private fun ClassicEqualizerSlider(
                     latestOnGainChange.value(
                         EqualizerUiMath.gainAtPosition(
                             point.y,
-                            size.height.toFloat(),
+                            size.height * 62f / 63f,
                             size.height * 11f / 63f
                         )
                     )
