@@ -39,6 +39,22 @@ class EqualizerUiMathTest {
         assertEquals(3f, EqualizerUiMath.gainAfterDrag(3f, -20f, 0f), 0f)
     }
 
+    @Test fun sliderTravelUsesAvailableSpaceAfterThumbIsAccountedFor() {
+        assertEquals(6f, EqualizerUiMath.gainAfterDrag(0f, -20f, 100f, 20f), 0.0001f)
+        assertEquals(-6f, EqualizerUiMath.gainAfterDrag(0f, 20f, 100f, 20f), 0.0001f)
+    }
+
+    @Test fun sliderTapMapsThumbCenterToGainEndpoints() {
+        assertEquals(12f, EqualizerUiMath.gainAtPosition(10f, 100f, 20f), 0f)
+        assertEquals(0f, EqualizerUiMath.gainAtPosition(50f, 100f, 20f), 0f)
+        assertEquals(-12f, EqualizerUiMath.gainAtPosition(90f, 100f, 20f), 0f)
+    }
+
+    @Test fun sliderTapClampsThumbCenterWithinTrack() {
+        assertEquals(12f, EqualizerUiMath.gainAtPosition(0f, 100f, 20f), 0f)
+        assertEquals(-12f, EqualizerUiMath.gainAtPosition(100f, 100f, 20f), 0f)
+    }
+
     @Test fun curvePositionsFollowBandGainsFromTopToBottom() {
         assertEquals(
             listOf(0f, 0.5f, 1f),
