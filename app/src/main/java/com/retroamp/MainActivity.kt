@@ -1822,8 +1822,8 @@ private fun ClassicPlaylistWindow(
     val addButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistAddButtonPressed) } }
     val removeButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButton) } }
     val removeButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistRemoveButtonPressed) } }
-    val miscButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButton) } }
-    val miscButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistMiscButtonPressed) } }
+    val sortButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSortButton) } }
+    val sortButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSortButtonPressed) } }
     val selectionButtonArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButton) } }
     val selectionButtonPressedArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.playlistSelectionButtonPressed) } }
     var selectionMode by remember { mutableStateOf(false) }
@@ -2014,6 +2014,8 @@ private fun ClassicPlaylistWindow(
                     ClassicTool(
                         if (visibleTracks.isNotEmpty() && visibleSelectedCount == visibleTracks.size) "NONE" else "ALL",
                         palette,
+                        iconArtwork = selectionButtonArtwork,
+                        pressedIconArtwork = selectionButtonPressedArtwork,
                         enabled = visibleTracks.isNotEmpty(),
                         onClick = {
                             val updated = PlaylistRules.toggleSelectAll(
@@ -2026,8 +2028,6 @@ private fun ClassicPlaylistWindow(
                 }
                 ClassicTool(
                     if (selectionMode) "DONE" else "SEL", palette,
-                    iconArtwork = selectionButtonArtwork,
-                    pressedIconArtwork = selectionButtonPressedArtwork,
                     enabled = tracks.isNotEmpty(),
                     onClick = {
                         if (selectionMode) {
@@ -2038,7 +2038,7 @@ private fun ClassicPlaylistWindow(
                 )
                 ClassicTool("DIR", palette, onClick = onAddFolder)
                 ClassicTool("SCAN", palette, onClick = onRescan)
-                ClassicTool(sortMode.name, palette, iconArtwork = miscButtonArtwork, pressedIconArtwork = miscButtonPressedArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
+                ClassicTool(sortMode.name, palette, iconArtwork = sortButtonArtwork, pressedIconArtwork = sortButtonPressedArtwork, enabled = tracks.size > 1) { sortMode = PlaylistSortMode.values()[(sortMode.ordinal + 1) % PlaylistSortMode.values().size]; onSortTracks(sortMode) }
                 Spacer(Modifier.weight(1f))
                 ClassicTool("NEW", palette, onClick = onNewPlaylist)
             }
