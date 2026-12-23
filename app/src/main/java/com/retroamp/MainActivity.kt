@@ -1869,22 +1869,22 @@ private fun ClassicPlaylistWindow(
             Column(Modifier.fillMaxSize().padding(4.dp * scale)) {
             Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(playlistSkinColors.normalBackground), Color(playlistSkinColors.normalBackground))))
-                .padding(horizontal = 5.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(" #    TITLE", color = Color(playlistSkinColors.normalText), fontSize = 8.sp,
+                .padding(horizontal = 5.dp * scale, vertical = 4.dp * scale), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(" #    TITLE", color = Color(playlistSkinColors.normalText), fontSize = 8.sp * scale,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                Text(if (searchQuery.isBlank()) "${tracks.size} ITEMS" else "${visibleTracks.size}/${tracks.size} ITEMS", color = Color(playlistSkinColors.normalText), fontSize = 8.sp)
+                Text(if (searchQuery.isBlank()) "${tracks.size} ITEMS" else "${visibleTracks.size}/${tracks.size} ITEMS", color = Color(playlistSkinColors.normalText), fontSize = 8.sp * scale)
             }
             BasicTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth().height(34.dp)
-                    .background(Color(playlistSkinColors.normalBackground), RoundedCornerShape(2.dp))
-                    .border(1.dp, Color(playlistSkinColors.normalText).copy(alpha = 0.55f), RoundedCornerShape(2.dp))
-                    .padding(horizontal = 7.dp, vertical = 7.dp),
+                modifier = Modifier.fillMaxWidth().height(34.dp * scale)
+                    .background(Color(playlistSkinColors.normalBackground), RoundedCornerShape(2.dp * scale))
+                    .border(1.dp * scale, Color(playlistSkinColors.normalText).copy(alpha = 0.55f), RoundedCornerShape(2.dp * scale))
+                    .padding(horizontal = 7.dp * scale, vertical = 7.dp * scale),
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = 9.sp, color = Color(playlistSkinColors.normalText),
+                    fontSize = 9.sp * scale, color = Color(playlistSkinColors.normalText),
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                 ),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(playlistSkinColors.normalText)),
@@ -1892,38 +1892,38 @@ private fun ClassicPlaylistWindow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
                             if (searchQuery.isEmpty()) {
-                                Text("SEARCH TITLE / ARTIST", fontSize = 8.sp,
+                                Text("SEARCH TITLE / ARTIST", fontSize = 8.sp * scale,
                                     color = Color(playlistSkinColors.normalText).copy(alpha = 0.55f),
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                             }
                             innerTextField()
                         }
                         if (searchQuery.isNotEmpty()) {
-                            Text("×", color = Color(playlistSkinColors.normalText), fontSize = 15.sp,
+                            Text("×", color = Color(playlistSkinColors.normalText), fontSize = 15.sp * scale,
                                 modifier = Modifier.clickable { searchQuery = "" }
-                                    .padding(start = 8.dp))
+                                    .padding(start = 8.dp * scale))
                         }
                     }
                 }
             )
-            Row(Modifier.fillMaxWidth().background(Color(playlistSkinColors.normalBackground)).padding(horizontal = 5.dp, vertical = 3.dp)) {
-                Text("FILE", color = Color(playlistSkinColors.normalText), fontSize = 7.sp, modifier = Modifier.weight(1f))
-                Text("LENGTH", color = Color(playlistSkinColors.normalText), fontSize = 7.sp)
+            Row(Modifier.fillMaxWidth().background(Color(playlistSkinColors.normalBackground)).padding(horizontal = 5.dp * scale, vertical = 3.dp * scale)) {
+                Text("FILE", color = Color(playlistSkinColors.normalText), fontSize = 7.sp * scale, modifier = Modifier.weight(1f))
+                Text("LENGTH", color = Color(playlistSkinColors.normalText), fontSize = 7.sp * scale)
             }
             if (tracks.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth().background(Color(playlistSkinColors.normalBackground)),
                     contentAlignment = Alignment.Center) {
-                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(playlistSkinColors.normalText), fontSize = 9.sp)
+                    Text("ADD MUSIC FILES OR FOLDERS", color = Color(playlistSkinColors.normalText), fontSize = 9.sp * scale)
                 }
             } else {
                 Row(Modifier.weight(1f).fillMaxWidth().background(Color(playlistSkinColors.normalBackground))
-                    .border(1.dp, Color(playlistSkinColors.normalText).copy(alpha = 0.45f))) {
+                    .border(1.dp * scale, Color(playlistSkinColors.normalText).copy(alpha = 0.45f))) {
                     if (leftBorderArtwork != null) {
                         ClassicPlaylistSideRail(leftBorderArtwork, Modifier.width(12.dp * scale), scale = scale)
                     }
                     if (visibleTracks.isEmpty()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("NO MATCHING TRACKS", color = Color(playlistSkinColors.normalText), fontSize = 9.sp)
+                            Text("NO MATCHING TRACKS", color = Color(playlistSkinColors.normalText), fontSize = 9.sp * scale)
                         }
                     } else LazyColumn(state = playlistState, modifier = Modifier.weight(1f).fillMaxHeight()) {
                     itemsIndexed(visibleTracks, key = { _, track -> track.uri.toString() }) { visibleIndex, track ->
@@ -1948,19 +1948,19 @@ private fun ClassicPlaylistWindow(
                                     if (selected) append(", selected")
                                 }
                             }
-                            .padding(horizontal = 5.dp, vertical = 3.dp),
+                            .padding(horizontal = 5.dp * scale, vertical = 3.dp * scale),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(if (current) "▶" else "%02d.".format(index + 1),
                                 color = if (current) Color(playlistSkinColors.currentText) else Color(playlistSkinColors.normalText),
-                                fontSize = 8.sp, modifier = Modifier.width(28.dp))
+                                fontSize = 8.sp * scale, modifier = Modifier.width(28.dp * scale))
                             Text(track.title + if (track.artist.isNotBlank()) "  —  " + track.artist else "",
                                 color = if (current) Color(playlistSkinColors.currentText) else Color(playlistSkinColors.normalText),
-                                fontSize = 8.sp, maxLines = 1,
+                                fontSize = 8.sp * scale, maxLines = 1,
                                 modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE))
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
-                                color = Color(playlistSkinColors.normalText), fontSize = 8.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                color = Color(playlistSkinColors.normalText), fontSize = 8.sp * scale)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp * scale)) {
                                 PlaylistRowButton("▲", enabled = index > 0, palette = palette, scale = scale) {
                                     onMoveTrack(index, index - 1)
                                 }
@@ -1996,7 +1996,7 @@ private fun ClassicPlaylistWindow(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp * scale), horizontalArrangement = Arrangement.spacedBy(3.dp * scale)) {
                 ClassicTool("ADD", palette, scale = scale, iconArtwork = addButtonArtwork, pressedIconArtwork = addButtonPressedArtwork, onClick = onAddFiles)
                 ClassicTool(
                     "REM", palette, scale = scale, iconArtwork = removeButtonArtwork, pressedIconArtwork = removeButtonPressedArtwork,
@@ -2048,10 +2048,10 @@ private fun ClassicPlaylistWindow(
                 Spacer(Modifier.weight(1f))
                 ClassicTool("NEW", palette, scale = scale, onClick = onNewPlaylist)
             }
-            Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (selectionMode) "${selectedIndices.size} SELECTED / ${tracks.size} TRACKS" else "${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(playlistSkinColors.normalText), fontSize = 7.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 3.dp * scale), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (selectionMode) "${selectedIndices.size} SELECTED / ${tracks.size} TRACKS" else "${tracks.size} TRACKS  •  TOTAL $totalDuration", color = Color(playlistSkinColors.normalText), fontSize = 7.sp * scale)
                 Text(if (playingIndex >= 0) "▶ PLAYING ${playingIndex + 1}/${tracks.size}" else "STOPPED",
-                    color = Color(0xFF91CBA0), fontSize = 7.sp)
+                    color = Color(0xFF91CBA0), fontSize = 7.sp * scale)
             }
             }
         }
