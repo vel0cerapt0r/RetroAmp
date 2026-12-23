@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private lateinit var musicLibrary: MusicLibrary
@@ -675,7 +676,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                    playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
