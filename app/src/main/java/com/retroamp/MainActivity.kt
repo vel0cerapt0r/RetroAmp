@@ -101,6 +101,10 @@ class MainActivity : ComponentActivity() {
     private var skins by mutableStateOf<List<SkinDefinition>>(emptyList())
     private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
     private var mainSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var titlebarSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var textSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var monoStereoSkinArtwork by mutableStateOf<ByteArray?>(null)
+    private var playPauseSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
@@ -219,6 +223,10 @@ class MainActivity : ComponentActivity() {
                         skins = skins,
                         selectedSkin = selectedSkin,
                         mainSkinArtwork = mainSkinArtwork,
+                        titlebarSkinArtwork = titlebarSkinArtwork,
+                        textSkinArtwork = textSkinArtwork,
+                        monoStereoSkinArtwork = monoStereoSkinArtwork,
+                        playPauseSkinArtwork = playPauseSkinArtwork,
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
                         volumeSkinArtwork = volumeSkinArtwork,
@@ -377,6 +385,10 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshSkinArtwork() {
         mainSkinArtwork = skinStore.skinAsset(selectedSkin.id, "main.bmp")
+        titlebarSkinArtwork = skinStore.skinAsset(selectedSkin.id, "titlebar.bmp")
+        textSkinArtwork = skinStore.skinAsset(selectedSkin.id, "text.bmp")
+        monoStereoSkinArtwork = skinStore.skinAsset(selectedSkin.id, "monoster.bmp")
+        playPauseSkinArtwork = skinStore.skinAsset(selectedSkin.id, "playpaus.bmp")
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
@@ -597,7 +609,10 @@ private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
 @Composable
 private fun RetroAmpScreen(
     tracks: List<Track>, libraryTracks: List<Track>, selectedTrack: Track?, playing: Boolean,
-    skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?,
+    skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?,
+    titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
+    monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?,
+    transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
     volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
@@ -641,7 +656,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork)
@@ -656,7 +671,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                    playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
@@ -942,7 +957,9 @@ private fun decodeClassicSkinRegion(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?,
+    titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
+    monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?, shuffleEnabled: Boolean, repeatEnabled: Boolean,
     equalizerVisible: Boolean, playlistVisible: Boolean,
     onPlayPause: () -> Unit, onResumePlayback: () -> Unit, onPausePlayback: () -> Unit,
