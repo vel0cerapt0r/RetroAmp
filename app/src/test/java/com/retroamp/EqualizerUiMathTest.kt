@@ -55,6 +55,14 @@ class EqualizerUiMathTest {
         assertEquals(-12f, EqualizerUiMath.gainAtPosition(100f, 100f, 20f), 0f)
     }
 
+    @Test fun classicSixtyThreePixelBackgroundKeepsTheSixtyTwoPixelSliderTravel() {
+        assertEquals(12f, EqualizerUiMath.gainAtPosition(5.5f, 62f, 11f), 0f)
+        assertEquals(0f, EqualizerUiMath.gainAtPosition(31f, 62f, 11f), 0f)
+        assertEquals(-12f, EqualizerUiMath.gainAtPosition(56.5f, 62f, 11f), 0f)
+        assertEquals(12f, EqualizerUiMath.gainAfterDrag(0f, -25.5f, 62f, 11f), 0f)
+        assertEquals(-12f, EqualizerUiMath.gainAfterDrag(0f, 25.5f, 62f, 11f), 0f)
+    }
+
     @Test fun curvePositionsFollowBandGainsFromTopToBottom() {
         assertEquals(
             listOf(0f, 0.5f, 1f),
