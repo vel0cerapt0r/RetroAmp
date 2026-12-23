@@ -27,6 +27,7 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
         val planes = header.getShort(26).toInt() and 0xFFFF
         val bitsPerPixel = header.getShort(28).toInt() and 0xFFFF
         val compression = header.getInt(30).toLong() and 0xFFFF_FFFFL
+        val colorsUsed = header.getInt(46).toLong() and 0xFFFF_FFFFL
         if (width !in 1L..16_384L || signedHeight == 0L ||
             signedHeight == Int.MIN_VALUE.toLong() || kotlin.math.abs(signedHeight) > 16_384L ||
             planes != 1 || bitsPerPixel !in setOf(1, 4, 8, 16, 24, 32)
@@ -36,6 +37,13 @@ data class SkinArchive internal constructor(val assets: Map<String, ByteArray>) 
         ) return@runCatching false
 
         val height = kotlin.math.abs(signedHeight)
+        val paletteEntries = if (bitsPerPixel <= 8) {
+            if (colorsUsed == 0L) 1L shl bitsPerPixel else colorsUsed
+        } else 0L
+        if (paletteEntries > (1L shl bitsPerPixel) ||
+            pixelOffset < 14L + dibSize + paletteEntries * 4L
+        ) return@runCatching false
+
         val rowBits = width * bitsPerPixel
         val rowBytes = ((rowBits + 31L) / 32L) * 4L
         val pixelBytes = rowBytes * height
