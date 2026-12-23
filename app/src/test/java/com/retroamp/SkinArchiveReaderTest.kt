@@ -286,6 +286,39 @@ class SkinArchiveReaderTest {
         assertFalse(SkinArchive(mapOf("main.bmp" to malformed)).isClassicSkin())
     }
 
+    private fun indexedBmpHeader(includePalette: Boolean): ByteArray {
+        val pixelOffset = if (includePalette) 58 else 54
+        val fileSize = pixelOffset + 4
+        return ByteBuffer.allocate(fileSize).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put(byteArrayOf(0x42, 0x4D))
+            putInt(fileSize)
+            putInt(0)
+            putInt(pixelOffset)
+            putInt(40)
+            putInt(1)
+            putInt(1)
+            putShort(1)
+            putShort(8)
+            putInt(0)
+            putInt(4)
+            putInt(0)
+            putInt(0)
+            putInt(if (includePalette) 1 else 0)
+            putInt(0)
+            if (includePalette) putInt(0x00FFFFFF)
+        }.array()
+    }
+
+    @Test
+    fun rejectsIndexedBmpWithoutColorTableBeforePixelData() {
+        assertFalse(SkinArchive(mapOf("main.bmp" to indexedBmpHeader(false))).isClassicSkin())
+    }
+
+    @Test
+    fun acceptsIndexedBmpWithDeclaredColorTable() {
+        assertTrue(SkinArchive(mapOf("main.bmp" to indexedBmpHeader(true))).isClassicSkin())
+    }
+
     @Test
     fun rejectsBmpWithUnsupportedBitDepth() {
         val malformed = bmpHeader().also { it[28] = 2 }
