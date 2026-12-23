@@ -65,6 +65,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -107,6 +108,7 @@ class MainActivity : ComponentActivity() {
     private var monoStereoSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var playPauseSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var visualizerColors by mutableStateOf(SkinVisualColors.defaults)
+    private var skinRegionMasks by mutableStateOf<Map<String, List<SkinPolygon>>>(emptyMap())
     private var transportSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var positionSkinArtwork by mutableStateOf<ByteArray?>(null)
     private var volumeSkinArtwork by mutableStateOf<ByteArray?>(null)
@@ -230,6 +232,7 @@ class MainActivity : ComponentActivity() {
                         monoStereoSkinArtwork = monoStereoSkinArtwork,
                         playPauseSkinArtwork = playPauseSkinArtwork,
                         visualizerColors = visualizerColors,
+                        skinRegionMasks = skinRegionMasks,
                         transportSkinArtwork = transportSkinArtwork,
                         positionSkinArtwork = positionSkinArtwork,
                         volumeSkinArtwork = volumeSkinArtwork,
@@ -394,6 +397,8 @@ class MainActivity : ComponentActivity() {
         playPauseSkinArtwork = skinStore.skinAsset(selectedSkin.id, "playpaus.bmp")
         visualizerColors = skinStore.skinAsset(selectedSkin.id, "viscolor.txt")
             ?.let(SkinVisualColors::parse) ?: SkinVisualColors.defaults
+        skinRegionMasks = skinStore.skinAsset(selectedSkin.id, "region.txt")
+            ?.let(SkinRegionParser::parse) ?: emptyMap()
         transportSkinArtwork = skinStore.skinAsset(selectedSkin.id, "cbuttons.bmp")
         positionSkinArtwork = skinStore.skinAsset(selectedSkin.id, "posbar.bmp")
         volumeSkinArtwork = skinStore.skinAsset(selectedSkin.id, "volume.bmp")
@@ -617,7 +622,8 @@ private fun RetroAmpScreen(
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?,
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
     monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?,
-    visualizerColors: List<Int>, transportSkinArtwork: ByteArray?,
+    visualizerColors: List<Int>, skinRegionMasks: Map<String, List<SkinPolygon>>,
+    transportSkinArtwork: ByteArray?,
     positionSkinArtwork: ByteArray?, positionProgress: Float,
     volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?,
@@ -661,10 +667,10 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, skinRegionMasks["normal"], transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
-                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork)
+                        if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork, skinRegionMasks["equalizer"])
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, tracks, selectedTrack,
@@ -676,7 +682,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                    playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, skinRegionMasks["normal"], transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
@@ -684,7 +690,7 @@ private fun RetroAmpScreen(
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
                                 onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, { pendingRenameCollection = it; renameText = it.name }, onRescan)
-                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxWidth(), palette, equalizerWindowSkinArtwork)
+                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxWidth(), palette, equalizerWindowSkinArtwork, skinRegionMasks["equalizer"])
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
                             onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistWindowSkinArtwork
@@ -964,7 +970,8 @@ private fun decodeClassicSkinRegion(
 private fun ClassicPlayerWindow(
     modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?,
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
-    monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?, visualizerColors: List<Int>, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
+    monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?, visualizerColors: List<Int>,
+    regionMask: List<SkinPolygon>?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
     shuffleRepeatSkinArtwork: ByteArray?, equalizerToggleSkinArtwork: ByteArray?, playlistToggleSkinArtwork: ByteArray?, shuffleEnabled: Boolean, repeatEnabled: Boolean,
     equalizerVisible: Boolean, playlistVisible: Boolean,
     onPlayPause: () -> Unit, onResumePlayback: () -> Unit, onPausePlayback: () -> Unit,
@@ -989,7 +996,8 @@ private fun ClassicPlayerWindow(
     var waveformMode by remember { mutableStateOf(false) }
     val waveformPoints = PlaybackSpectrum.waveform()
     if (skinBitmap != null) {
-        BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).background(Color.Black)) {
+        val regionClip = regionMask?.let { Modifier.clip(WinampSkinRegionShape(it)) } ?: Modifier
+    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).then(regionClip).background(Color.Black)) {
             val scale = maxWidth / 275f
             Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize())
 
@@ -1399,7 +1407,12 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 }
 
 @Composable
-private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, artwork: ByteArray?) {
+private fun ClassicEqualizerWindow(
+    modifier: Modifier,
+    palette: SkinPalette,
+    artwork: ByteArray?,
+    regionMask: List<SkinPolygon>?
+) {
     val equalizerBitmap = remember(artwork) {
         artwork?.let { decodeSkinBitmap(it)?.asImageBitmap() }
     }
@@ -1409,7 +1422,8 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     var presetsExpanded by remember { mutableStateOf(false) }
 
-    BoxWithConstraints(modifier.aspectRatio(275f / 116f)) {
+    val regionClip = regionMask?.let { Modifier.clip(WinampSkinRegionShape(it)) } ?: Modifier
+    BoxWithConstraints(modifier.aspectRatio(275f / 116f).then(regionClip)) {
         val unit = maxWidth / 275f
         val backgroundRegion = ClassicSkinRegions.equalizerBackground
         val titleRegion = ClassicSkinRegions.equalizerTitlebarSelected
