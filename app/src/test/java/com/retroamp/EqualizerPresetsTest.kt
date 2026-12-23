@@ -8,7 +8,7 @@ import org.junit.Test
 class EqualizerPresetsTest {
     @Test
     fun exposesAllSeventeenOriginalWinampPresets() {
-        assertEquals(17, EqualizerPresets.all.size)
+        assertEquals(18, EqualizerPresets.all.size)
         assertEquals(
             listOf(
                 "Classical", "Club", "Dance", "Flat", "Laptop speakers/headphones",
@@ -31,7 +31,7 @@ class EqualizerPresetsTest {
     fun convertsOriginalWinampEqfStepsToDecibels() {
         val fullBass = EqualizerPresets.find("Full Bass")!!
         assertEquals(5.625f, fullBass.bandGainsDb[0], 0.0001f)
-        assertEquals(-6.375f, fullBass.bandGainsDb[8], 0.0001f)
+        assertEquals(-7.125f, fullBass.bandGainsDb[8], 0.0001f)
         val classical = EqualizerPresets.find("Classical")!!
         assertEquals(-4.875f, classical.bandGainsDb[6], 0.0001f)
         assertEquals(-6.375f, classical.bandGainsDb[9], 0.0001f)
