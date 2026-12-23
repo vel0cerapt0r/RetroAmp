@@ -657,7 +657,7 @@ private fun RetroAmpScreen(
                         RetroAmpWindow.MAIN, RetroAmpWindow.LIBRARY ->
                             ClassicLibraryWindow(palette, libraryTracks, selectedTrack, collections, folderCount, fileCount,
                                 onTrackSelected, onSelectCollection, { pendingDeleteCollection = it }, { pendingRenameCollection = it; renameText = it.name }, onRescan)
-                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxSize(), palette, equalizerToggleSkinArtwork)
+                        RetroAmpWindow.EQUALIZER -> ClassicEqualizerWindow(Modifier.fillMaxWidth(), palette, equalizerToggleSkinArtwork)
                         RetroAmpWindow.PLAYLIST -> ClassicPlaylistWindow(
                             Modifier.fillMaxSize(), palette, tracks, selectedTrack, onTrackSelected,
                             onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistToggleSkinArtwork
@@ -1250,138 +1250,181 @@ private fun ClassicTransportButton(label: String, palette: SkinPalette,
 
 @Composable
 private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, artwork: ByteArray?) {
-    val titleArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerTitlebar) } }
-    val backgroundArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerBackground) } }
-    val preampTrackArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerPreampTrack) } }
-    val bandTrackArtworks = remember(artwork) {
-        artwork?.let { bytes -> ClassicSkinRegions.equalizerBandTracks.map { decodeClassicSkinRegion(bytes, it) } }
-            ?: emptyList()
+    val equalizerBitmap = remember(artwork) {
+        artwork?.let { decodeSkinBitmap(it)?.asImageBitmap() }
     }
-    val sliderThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerSliderThumb) } }
-    val pressedSliderThumbArtwork = remember(artwork) { artwork?.let { decodeClassicSkinRegion(it, ClassicSkinRegions.equalizerSliderThumbPressed) } }
     val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     var presetsExpanded by remember { mutableStateOf(false) }
-    val labels = listOf("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")
-    ClassicWindowFrame("WINAMP EQUALIZER", palette, modifier,
-        titleArtwork = titleArtwork, titleBarHeight = 14.dp, titleTextOverlay = true,
-        contentArtwork = backgroundArtwork) {
-        Column(Modifier.fillMaxSize().background(if (backgroundArtwork == null) Color(0xFF17232F) else Color.Transparent).padding(5.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ClassicTool(if (enabled) "ON" else "OFF", palette) {
+
+    BoxWithConstraints(modifier.aspectRatio(275f / 116f)) {
+        val unit = maxWidth / 275f
+        val backgroundRegion = ClassicSkinRegions.equalizerBackground
+        val titleRegion = ClassicSkinRegions.equalizerTitlebarSelected
+        val onRegion = if (enabled) ClassicSkinRegions.equalizerOnButtonSelected
+            else ClassicSkinRegions.equalizerOnButton
+        val graphRegion = ClassicSkinRegions.equalizerGraphBackground
+        val presetsRegion = ClassicSkinRegions.equalizerPresetsButton
+
+        Canvas(Modifier.fillMaxSize()) {
+            val bitmap = equalizerBitmap
+            if (bitmap != null && backgroundRegion.fits(bitmap.width, bitmap.height)) {
+                drawImage(
+                    bitmap,
+                    srcOffset = IntOffset(backgroundRegion.x, backgroundRegion.y),
+                    srcSize = IntSize(backgroundRegion.width, backgroundRegion.height),
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                )
+                if (titleRegion.fits(bitmap.width, bitmap.height)) {
+                    drawImage(
+                        bitmap,
+                        srcOffset = IntOffset(titleRegion.x, titleRegion.y),
+                        srcSize = IntSize(titleRegion.width, titleRegion.height),
+                        dstSize = IntSize((size.width * 275f / 275f).toInt(), (size.height * 14f / 116f).toInt())
+                    )
+                }
+                if (onRegion.fits(bitmap.width, bitmap.height)) {
+                    drawImage(bitmap, srcOffset = IntOffset(onRegion.x, onRegion.y),
+                        srcSize = IntSize(onRegion.width, onRegion.height),
+                        dstOffset = IntOffset((size.width * 14f / 275f).toInt(), (size.height * 18f / 116f).toInt()),
+                        dstSize = IntSize((size.width * 26f / 275f).toInt(), (size.height * 12f / 116f).toInt()))
+                }
+                if (ClassicSkinRegions.equalizerAutoButton.fits(bitmap.width, bitmap.height)) {
+                    val region = ClassicSkinRegions.equalizerAutoButton
+                    drawImage(bitmap, srcOffset = IntOffset(region.x, region.y),
+                        srcSize = IntSize(region.width, region.height),
+                        dstOffset = IntOffset((size.width * 40f / 275f).toInt(), (size.height * 18f / 116f).toInt()),
+                        dstSize = IntSize((size.width * 32f / 275f).toInt(), (size.height * 12f / 116f).toInt()))
+                }
+                if (presetsRegion.fits(bitmap.width, bitmap.height)) {
+                    drawImage(bitmap, srcOffset = IntOffset(presetsRegion.x, presetsRegion.y),
+                        srcSize = IntSize(presetsRegion.width, presetsRegion.height),
+                        dstOffset = IntOffset((size.width * 217f / 275f).toInt(), (size.height * 18f / 116f).toInt()),
+                        dstSize = IntSize((size.width * 44f / 275f).toInt(), (size.height * 12f / 116f).toInt()))
+                }
+                if (graphRegion.fits(bitmap.width, bitmap.height)) {
+                    drawImage(bitmap, srcOffset = IntOffset(graphRegion.x, graphRegion.y),
+                        srcSize = IntSize(graphRegion.width, graphRegion.height),
+                        dstOffset = IntOffset((size.width * 86f / 275f).toInt(), (size.height * 17f / 116f).toInt()),
+                        dstSize = IntSize((size.width * 113f / 275f).toInt(), (size.height * 19f / 116f).toInt()))
+                }
+            } else {
+                drawRect(Color(0xFF17232F))
+                drawRect(Color(0xFF304354), size = androidx.compose.ui.geometry.Size(size.width, size.height * 14f / 116f))
+            }
+
+            val graphLeft = size.width * 86f / 275f
+            val graphTop = size.height * 17f / 116f
+            val graphWidth = size.width * 113f / 275f
+            val graphHeight = size.height * 19f / 116f
+            val points = EqualizerUiMath.curvePositions(gains)
+            for (index in 0 until points.lastIndex) {
+                drawLine(
+                    color = Color(0xFF43D66B).copy(alpha = if (enabled) 0.95f else 0.35f),
+                    start = androidx.compose.ui.geometry.Offset(
+                        graphLeft + graphWidth * index / (points.size - 1),
+                        graphTop + graphHeight * points[index]
+                    ),
+                    end = androidx.compose.ui.geometry.Offset(
+                        graphLeft + graphWidth * (index + 1) / (points.size - 1),
+                        graphTop + graphHeight * points[index + 1]
+                    ),
+                    strokeWidth = (size.width / 275f).coerceAtLeast(1f)
+                )
+            }
+        }
+
+        Box(
+            Modifier.offset(x = unit * 14f, y = unit * 18f)
+                .size(width = unit * 26f, height = unit * 12f)
+                .clickable {
                     enabled = !enabled
                     EqualizerSettings.enabled = enabled
                     EqualizerSettingsStore(context).save()
                 }
-                Text(if (enabled) "DSP ACTIVE" else "BYPASSED",
-                    color = Color(if (enabled) 0xFF91D6A0 else 0xFF8997A5),
-                    fontSize = 7.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Box {
-                    TextButton(
-                        onClick = { presetsExpanded = true },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            EqualizerPresets.match(gains, preampDb)?.name ?: "PRESETS",
-                            color = Color(palette.accent),
-                            fontSize = 7.sp,
-                            maxLines = 1
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = presetsExpanded,
-                        onDismissRequest = { presetsExpanded = false }
-                    ) {
-                        EqualizerPresets.all.forEach { preset ->
-                            DropdownMenuItem(
-                                text = { Text(preset.name) },
-                                onClick = {
-                                    EqualizerSettings.setGains(preset.bandGainsDb.toFloatArray())
-                                    EqualizerSettings.preampDb = preset.preampDb
-                                    gains = preset.bandGainsDb
-                                    preampDb = preset.preampDb
-                                    EqualizerSettingsStore(context).save()
-                                    presetsExpanded = false
-                                }
-                            )
+        )
+
+        Box(
+            Modifier.offset(x = unit * 217f, y = unit * 18f)
+                .size(width = unit * 44f, height = unit * 12f)
+        ) {
+            Box(Modifier.fillMaxSize().clickable { presetsExpanded = true })
+            DropdownMenu(
+                expanded = presetsExpanded,
+                onDismissRequest = { presetsExpanded = false }
+            ) {
+                EqualizerPresets.all.forEach { preset ->
+                    DropdownMenuItem(
+                        text = { Text(preset.name) },
+                        onClick = {
+                            EqualizerSettings.setGains(preset.bandGainsDb.toFloatArray())
+                            EqualizerSettings.preampDb = preset.preampDb
+                            gains = preset.bandGainsDb
+                            preampDb = preset.preampDb
+                            EqualizerSettingsStore(context).save()
+                            presetsExpanded = false
                         }
-                    }
+                    )
                 }
-                Spacer(Modifier.weight(1f))
-                Text("PREAMP", color = Color(0xFFAAB9C8), fontSize = 7.sp)
-                Text("%+.1f dB".format(preampDb), color = Color(0xFFE0E8F0), fontSize = 7.sp)
-                ClassicTool("RESET", palette) {
-                    EqualizerSettings.reset()
-                    gains = EqualizerSettings.gains().toList()
-                    preampDb = EqualizerSettings.preampDb
+            }
+        }
+
+        Box(
+            Modifier.offset(x = unit * 45f, y = unit * 36f)
+                .size(width = unit * 22f, height = unit * 8f)
+                .clickable {
+                    val next = List(10) { 12f }
+                    EqualizerSettings.setGains(next.toFloatArray())
+                    gains = next
                     EqualizerSettingsStore(context).save()
                 }
-            }
-            Canvas(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF080F16))
-                .border(1.dp, Color(0xFF46596B))) {
-                val grid = Color(0xFF304354)
-                for (line in 0..2) {
-                    val y = size.height * line / 2f
-                    drawLine(grid, androidx.compose.ui.geometry.Offset(0f, y),
-                        androidx.compose.ui.geometry.Offset(size.width, y), 1f)
+        )
+        Box(
+            Modifier.offset(x = unit * 45f, y = unit * 64f)
+                .size(width = unit * 22f, height = unit * 8f)
+                .clickable {
+                    val next = List(10) { 0f }
+                    EqualizerSettings.setGains(next.toFloatArray())
+                    gains = next
+                    EqualizerSettingsStore(context).save()
                 }
-                for (line in 0..9) {
-                    val x = size.width * line / 9f
-                    drawLine(grid.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(x, 0f),
-                        androidx.compose.ui.geometry.Offset(x, size.height), 1f)
+        )
+        Box(
+            Modifier.offset(x = unit * 45f, y = unit * 95f)
+                .size(width = unit * 22f, height = unit * 8f)
+                .clickable {
+                    val next = List(10) { -12f }
+                    EqualizerSettings.setGains(next.toFloatArray())
+                    gains = next
+                    EqualizerSettingsStore(context).save()
                 }
-                val points = EqualizerUiMath.curvePositions(gains)
-                for (index in 0 until points.lastIndex) {
-                    val start = androidx.compose.ui.geometry.Offset(
-                        size.width * index / (points.size - 1),
-                        size.height * points[index]
-                    )
-                    val end = androidx.compose.ui.geometry.Offset(
-                        size.width * (index + 1) / (points.size - 1),
-                        size.height * points[index + 1]
-                    )
-                    drawLine(Color(palette.accent).copy(alpha = if (enabled) 1f else 0.35f), start, end, 2f)
-                }
-                points.forEachIndexed { index, y ->
-                    drawCircle(Color(0xFFE0EAF2).copy(alpha = if (enabled) 1f else 0.4f),
-                        radius = 2f,
-                        center = androidx.compose.ui.geometry.Offset(
-                            size.width * index / (points.size - 1), size.height * y
-                        )
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Column(Modifier.weight(1.12f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ClassicEqualizerSlider("PRE", preampDb, palette, Modifier.weight(1f),
-                        trackArtwork = preampTrackArtwork, thumbArtwork = sliderThumbArtwork,
-                        pressedThumbArtwork = pressedSliderThumbArtwork) { next ->
-                        preampDb = next
-                        EqualizerSettings.preampDb = next
-                        EqualizerSettingsStore(context).save()
-                    }
-                }
-                labels.forEachIndexed { index, label ->
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        ClassicEqualizerSlider(label, gains[index], palette, Modifier.weight(1f),
-                            trackArtwork = bandTrackArtworks.getOrNull(index), thumbArtwork = sliderThumbArtwork,
-                            pressedThumbArtwork = pressedSliderThumbArtwork) { next ->
-                            EqualizerSettings.setBandGain(index, next)
-                            EqualizerSettingsStore(context).save()
-                            gains = gains.toMutableList().also { it[index] = next }
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("+12", color = Color(0xFF9BAFC2), fontSize = 7.sp)
-                Text("0 dB", color = Color(0xFF9BAFC2), fontSize = 7.sp)
-                Text("−12", color = Color(0xFF9BAFC2), fontSize = 7.sp)
+        )
+
+        ClassicEqualizerSlider(
+            label = "PRE",
+            gainDb = preampDb,
+            artwork = equalizerBitmap,
+            modifier = Modifier.offset(x = unit * 21f, y = unit * 38f)
+                .size(width = unit * 14f, height = unit * 63f)
+        ) { next ->
+            preampDb = next
+            EqualizerSettings.preampDb = next
+            EqualizerSettingsStore(context).save()
+        }
+
+        ClassicSkinRegions.equalizerBandPositions.forEachIndexed { index, x ->
+            ClassicEqualizerSlider(
+                label = EqualizerSettings.frequenciesHz[index].toInt().toString(),
+                gainDb = gains[index],
+                artwork = equalizerBitmap,
+                modifier = Modifier.offset(x = unit * x.toFloat(), y = unit * 38f)
+                    .size(width = unit * 14f, height = unit * 63f)
+            ) { next ->
+                EqualizerSettings.setBandGain(index, next)
+                gains = gains.toMutableList().also { it[index] = next }
+                EqualizerSettingsStore(context).save()
             }
         }
     }
@@ -1391,116 +1434,85 @@ private fun ClassicEqualizerWindow(modifier: Modifier, palette: SkinPalette, art
 private fun ClassicEqualizerSlider(
     label: String,
     gainDb: Float,
-    palette: SkinPalette,
-    modifier: Modifier = Modifier,
-    trackArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
-    thumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
-    pressedThumbArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
+    artwork: androidx.compose.ui.graphics.ImageBitmap?,
+    modifier: Modifier,
     onGainChange: (Float) -> Unit
 ) {
     var dragging by remember(label) { mutableStateOf(false) }
     val latestGainDb = rememberUpdatedState(gainDb)
     val latestOnGainChange = rememberUpdatedState(onGainChange)
-    Column(
-        modifier.fillMaxHeight(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        Text("%+.0f".format(gainDb), color = Color(0xFFD4DCE4), fontSize = 7.sp, maxLines = 1)
-        BoxWithConstraints(
-            Modifier.weight(1f).fillMaxWidth()
-                .padding(horizontal = 2.dp, vertical = 3.dp)
-                .background(Color(0xFF0A1118))
-                .border(1.dp, Color(0xFF596674))
-                .pointerInput(label) {
-                    detectDragGestures(
-                        onDragStart = { dragging = true },
-                        onDragEnd = { dragging = false },
-                        onDragCancel = { dragging = false }
-                    ) { change, drag ->
-                        change.consume()
-                        latestOnGainChange.value(
-                            EqualizerUiMath.gainAfterDrag(
-                                latestGainDb.value,
-                                drag.y,
-                                size.height.toFloat(),
-                                if (thumbArtwork != null) 11.dp.toPx() else 6f
-                            )
+
+    Box(
+        modifier
+            .pointerInput(label) {
+                detectDragGestures(
+                    onDragStart = { dragging = true },
+                    onDragEnd = { dragging = false },
+                    onDragCancel = { dragging = false }
+                ) { change, drag ->
+                    change.consume()
+                    latestOnGainChange.value(
+                        EqualizerUiMath.gainAfterDrag(
+                            latestGainDb.value,
+                            drag.y,
+                            size.height.toFloat(),
+                            size.height * 11f / 63f
                         )
-                    }
+                    )
                 }
-                .pointerInput(label) {
-                    detectTapGestures { offset ->
-                        latestOnGainChange.value(
-                            EqualizerUiMath.gainAtPosition(
-                                offset.y,
-                                size.height.toFloat(),
-                                if (thumbArtwork != null) 11.dp.toPx() else 6f
-                            )
+            }
+            .pointerInput(label) {
+                detectTapGestures { point ->
+                    latestOnGainChange.value(
+                        EqualizerUiMath.gainAtPosition(
+                            point.y,
+                            size.height.toFloat(),
+                            size.height * 11f / 63f
                         )
-                    }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            if (trackArtwork != null) {
-                Image(
-                    bitmap = trackArtwork,
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val track = ClassicSkinRegions.equalizerTrack(gainDb)
+            if (artwork != null && track.fits(artwork.width, artwork.height)) {
+                drawImage(
+                    artwork,
+                    srcOffset = IntOffset(track.x, track.y),
+                    srcSize = IntSize(track.width, track.height),
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                )
+            } else {
+                drawLine(
+                    Color(0xFF536171),
+                    androidx.compose.ui.geometry.Offset(size.width / 2f, 0f),
+                    androidx.compose.ui.geometry.Offset(size.width / 2f, size.height),
+                    strokeWidth = (size.width * 0.22f).coerceAtLeast(1f)
                 )
             }
-            Canvas(Modifier.fillMaxSize()) {
-                val centerX = size.width / 2f
-                val centerY = size.height / 2f
-                val knobY = (1f - EqualizerUiMath.levelFraction(gainDb)) * size.height
-                if (trackArtwork == null) {
-                    drawLine(
-                        Color(0xFF536171),
-                        androidx.compose.ui.geometry.Offset(centerX, 2f),
-                        androidx.compose.ui.geometry.Offset(centerX, size.height - 2f),
-                        3f
-                    )
-                    drawLine(
-                        Color(0xFF8A98A7),
-                        androidx.compose.ui.geometry.Offset(1f, centerY),
-                        androidx.compose.ui.geometry.Offset(size.width - 1f, centerY),
-                        1f
-                    )
-                    drawLine(
-                        Color(palette.accent),
-                        androidx.compose.ui.geometry.Offset(centerX, centerY),
-                        androidx.compose.ui.geometry.Offset(centerX, knobY),
-                        3f
-                    )
-                }
-                if (thumbArtwork == null) {
-                    drawRect(
-                        Color(0xFFB8C2CC),
-                        topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
-                        size = androidx.compose.ui.geometry.Size(size.width * .76f, 6f)
-                    )
-                    drawLine(
-                        Color.White,
-                        androidx.compose.ui.geometry.Offset(size.width * .12f, knobY - 3f),
-                        androidx.compose.ui.geometry.Offset(size.width * .88f, knobY - 3f),
-                        1f
-                    )
-                }
-            }
-            val visibleThumbArtwork = if (dragging) pressedThumbArtwork ?: thumbArtwork else thumbArtwork
-            if (visibleThumbArtwork != null) {
-                Image(
-                    bitmap = visibleThumbArtwork,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = maxHeight * (1f - EqualizerUiMath.levelFraction(gainDb)) - 5.5.dp)
-                        .size(11.dp)
+
+            val thumbHeight = size.height * 11f / 63f
+            val thumbWidth = size.width * 11f / 14f
+            val thumbTop = (1f - EqualizerUiMath.levelFraction(gainDb)) * (size.height - thumbHeight)
+            val thumbLeft = (size.width - thumbWidth) / 2f
+            val thumbRegion = if (dragging) ClassicSkinRegions.equalizerSliderThumbPressed
+                else ClassicSkinRegions.equalizerSliderThumb
+            if (artwork != null && thumbRegion.fits(artwork.width, artwork.height)) {
+                drawImage(
+                    artwork,
+                    srcOffset = IntOffset(thumbRegion.x, thumbRegion.y),
+                    srcSize = IntSize(thumbRegion.width, thumbRegion.height),
+                    dstOffset = IntOffset(thumbLeft.toInt(), thumbTop.toInt()),
+                    dstSize = IntSize(thumbWidth.toInt().coerceAtLeast(1), thumbHeight.toInt().coerceAtLeast(1))
+                )
+            } else {
+                drawRect(
+                    Color(0xFFB8C2CC),
+                    topLeft = androidx.compose.ui.geometry.Offset(thumbLeft, thumbTop),
+                    size = androidx.compose.ui.geometry.Size(thumbWidth, thumbHeight)
                 )
             }
         }
-        Text(label, color = Color(palette.muted), fontSize = 7.sp, maxLines = 1)
     }
 }
 
