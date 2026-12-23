@@ -12,39 +12,30 @@ class SkinAssetPathsTest {
         assertNull(SkinAssetPaths.builtInPath("dark-retro", "main.bmp"))
         assertNull(SkinAssetPaths.builtInPath("classic-silver", "unknown.bmp"))
     }
-    @Test fun equalizerBackgroundUsesTheClassicWindowRegion() {
-        assertEquals(ClassicSkinRegion(0, 14, 275, 102), ClassicSkinRegions.equalizerBackground)
-        assertEquals(ClassicSkinRegion(0, 0, 275, 14), ClassicSkinRegions.equalizerTitlebar)
+    @Test fun equalizerBackgroundUsesTheOriginalWinampWindowRegion() {
+        assertEquals(ClassicSkinRegion(0, 0, 275, 116), ClassicSkinRegions.equalizerBackground)
+        assertEquals(ClassicSkinRegion(0, 149, 275, 14), ClassicSkinRegions.equalizerTitlebar)
+        assertEquals(ClassicSkinRegion(0, 134, 275, 14), ClassicSkinRegions.equalizerTitlebarSelected)
         assertEquals(true, ClassicSkinRegions.equalizerBackground.fits(275, 116))
-        assertEquals(true, ClassicSkinRegions.equalizerTitlebar.fits(275, 116))
+        assertEquals(true, ClassicSkinRegions.equalizerTitlebarSelected.fits(275, 314))
         assertEquals(false, ClassicSkinRegions.equalizerBackground.fits(92, 85))
     }
 
-    @Test fun equalizerSliderSpritesUseClassicSpriteSheetRegions() {
-        assertEquals(ClassicSkinRegion(21, 38, 14, 63), ClassicSkinRegions.equalizerPreampTrack)
-        assertEquals(
-            listOf(
-                ClassicSkinRegion(78, 38, 14, 63),
-                ClassicSkinRegion(96, 38, 14, 63),
-                ClassicSkinRegion(114, 38, 14, 63),
-                ClassicSkinRegion(132, 38, 14, 63),
-                ClassicSkinRegion(150, 38, 14, 63),
-                ClassicSkinRegion(168, 38, 14, 63),
-                ClassicSkinRegion(186, 38, 14, 63),
-                ClassicSkinRegion(204, 38, 14, 63),
-                ClassicSkinRegion(222, 38, 14, 63),
-                ClassicSkinRegion(240, 38, 14, 63)
-            ),
-            ClassicSkinRegions.equalizerBandTracks
-        )
+    @Test fun equalizerSliderFramesFollowTheOriginalWinampAtlas() {
+        assertEquals(ClassicSkinRegion(13, 164, 209, 129), ClassicSkinRegions.equalizerSliderSpriteSheet)
+        assertEquals(ClassicSkinRegion(13, 164, 14, 63), ClassicSkinRegions.equalizerTrack(-12f))
+        assertEquals(ClassicSkinRegion(13, 229, 14, 63), ClassicSkinRegions.equalizerTrack(0f))
+        assertEquals(ClassicSkinRegion(208, 229, 14, 63), ClassicSkinRegions.equalizerTrack(12f))
         assertEquals(ClassicSkinRegion(0, 164, 11, 11), ClassicSkinRegions.equalizerSliderThumb)
         assertEquals(ClassicSkinRegion(0, 176, 11, 11), ClassicSkinRegions.equalizerSliderThumbPressed)
         listOf(
-            ClassicSkinRegions.equalizerPreampTrack,
-            *ClassicSkinRegions.equalizerBandTracks.toTypedArray(),
+            ClassicSkinRegions.equalizerSliderSpriteSheet,
+            ClassicSkinRegions.equalizerTrack(-12f),
+            ClassicSkinRegions.equalizerTrack(0f),
+            ClassicSkinRegions.equalizerTrack(12f),
             ClassicSkinRegions.equalizerSliderThumb,
             ClassicSkinRegions.equalizerSliderThumbPressed
-        ).forEach { assertEquals(true, it.fits(275, 315)) }
+        ).forEach { assertEquals(true, it.fits(275, 314)) }
         assertEquals(false, ClassicSkinRegions.equalizerSliderThumb.fits(92, 85))
     }
 
