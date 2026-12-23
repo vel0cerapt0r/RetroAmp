@@ -998,6 +998,9 @@ private fun ClassicPlayerWindow(
     val spectrumLevels = PlaybackSpectrum.levels()
     var remainingTime by remember { mutableStateOf(false) }
     var waveformMode by remember { mutableStateOf(false) }
+    var seekDragging by remember { mutableStateOf(false) }
+    var volumeDragging by remember { mutableStateOf(false) }
+    var balanceDragging by remember { mutableStateOf(false) }
     val waveformPoints = PlaybackSpectrum.waveform()
     if (skinBitmap != null) {
         val regionClip = regionMask?.let { Modifier.clip(WinampSkinRegionShape(it)) } ?: Modifier
@@ -1207,7 +1210,14 @@ private fun ClassicPlayerWindow(
                             detectTapGestures { point -> onSeekTo((point.x / size.width).coerceIn(0f, 1f)) }
                         }
                         .pointerInput(Unit) {
-                            detectDragGestures(onDragStart = { point -> onSeekTo((point.x / size.width).coerceIn(0f, 1f)) }) { change, _ ->
+                            detectDragGestures(
+                                onDragStart = { point ->
+                                    seekDragging = true
+                                    onSeekTo((point.x / size.width).coerceIn(0f, 1f))
+                                },
+                                onDragEnd = { seekDragging = false },
+                                onDragCancel = { seekDragging = false }
+                            ) { change, _ ->
                                 onSeekTo((change.position.x / size.width).coerceIn(0f, 1f))
                             }
                         }
@@ -1216,10 +1226,11 @@ private fun ClassicPlayerWindow(
                         srcSize = IntSize(seek.trackSource.width, seek.trackSource.height),
                         dstSize = IntSize(size.width.toInt(), size.height.toInt()))
                     val thumb = seek.thumbLeft(positionProgress)
-                    drawImage(positionBitmap, srcOffset = IntOffset(seek.thumbSource.x, seek.thumbSource.y),
-                        srcSize = IntSize(seek.thumbSource.width, seek.thumbSource.height),
+                    val thumbSource = if (seekDragging) seek.pressedThumbSource else seek.thumbSource
+                    drawImage(positionBitmap, srcOffset = IntOffset(thumbSource.x, thumbSource.y),
+                        srcSize = IntSize(thumbSource.width, thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / seek.target.width).toInt(), 0),
-                        dstSize = IntSize((seek.thumbSource.width.toFloat() * size.width / seek.target.width).toInt(), size.height.toInt()))
+                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / seek.target.width).toInt(), size.height.toInt()))
                 }
             }
             if (volumeBitmap != null) {
@@ -1231,7 +1242,14 @@ private fun ClassicPlayerWindow(
                             detectTapGestures { point -> onVolumeChange((point.x / size.width).coerceIn(0f, 1f)) }
                         }
                         .pointerInput(Unit) {
-                            detectDragGestures(onDragStart = { point -> onVolumeChange((point.x / size.width).coerceIn(0f, 1f)) }) { change, _ ->
+                            detectDragGestures(
+                                onDragStart = { point ->
+                                    volumeDragging = true
+                                    onVolumeChange((point.x / size.width).coerceIn(0f, 1f))
+                                },
+                                onDragEnd = { volumeDragging = false },
+                                onDragCancel = { volumeDragging = false }
+                            ) { change, _ ->
                                 onVolumeChange((change.position.x / size.width).coerceIn(0f, 1f))
                             }
                         }
@@ -1240,10 +1258,11 @@ private fun ClassicPlayerWindow(
                     drawImage(volumeBitmap, srcOffset = IntOffset(frame.x, frame.y), srcSize = IntSize(frame.width, frame.height),
                         dstSize = IntSize(size.width.toInt(), size.height.toInt()))
                     val thumb = volume.thumbLeft(volumeLevel)
-                    drawImage(volumeBitmap, srcOffset = IntOffset(volume.thumbSource.x, volume.thumbSource.y),
-                        srcSize = IntSize(volume.thumbSource.width, volume.thumbSource.height),
+                    val thumbSource = if (volumeDragging) volume.pressedThumbSource else volume.thumbSource
+                    drawImage(volumeBitmap, srcOffset = IntOffset(thumbSource.x, thumbSource.y),
+                        srcSize = IntSize(thumbSource.width, thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / volume.target.width).toInt(), 0),
-                        dstSize = IntSize((volume.thumbSource.width.toFloat() * size.width / volume.target.width).toInt(), size.height.toInt()))
+                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / volume.target.width).toInt(), size.height.toInt()))
                 }
             }
             if (balanceBitmap != null) {
@@ -1257,9 +1276,14 @@ private fun ClassicPlayerWindow(
                             }
                         }
                         .pointerInput(Unit) {
-                            detectDragGestures(onDragStart = { point ->
-                                onBalanceChange(((point.x / size.width) * 2f - 1f).coerceIn(-1f, 1f))
-                            }) { change, _ ->
+                            detectDragGestures(
+                                onDragStart = { point ->
+                                    balanceDragging = true
+                                    onBalanceChange(((point.x / size.width) * 2f - 1f).coerceIn(-1f, 1f))
+                                },
+                                onDragEnd = { balanceDragging = false },
+                                onDragCancel = { balanceDragging = false }
+                            ) { change, _ ->
                                 onBalanceChange(((change.position.x / size.width) * 2f - 1f).coerceIn(-1f, 1f))
                             }
                         }
@@ -1269,10 +1293,11 @@ private fun ClassicPlayerWindow(
                         srcSize = IntSize(frame.width, frame.height),
                         dstSize = IntSize(size.width.toInt(), size.height.toInt()))
                     val thumb = balance.thumbLeft(balanceLevel)
-                    drawImage(balanceBitmap, srcOffset = IntOffset(balance.thumbSource.x, balance.thumbSource.y),
-                        srcSize = IntSize(balance.thumbSource.width, balance.thumbSource.height),
+                    val thumbSource = if (balanceDragging) balance.pressedThumbSource else balance.thumbSource
+                    drawImage(balanceBitmap, srcOffset = IntOffset(thumbSource.x, thumbSource.y),
+                        srcSize = IntSize(thumbSource.width, thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / balance.target.width).toInt(), 0),
-                        dstSize = IntSize((balance.thumbSource.width.toFloat() * size.width / balance.target.width).toInt(), size.height.toInt()))
+                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / balance.target.width).toInt(), size.height.toInt()))
                 }
             }
             if (shuffleRepeatBitmap != null) {
