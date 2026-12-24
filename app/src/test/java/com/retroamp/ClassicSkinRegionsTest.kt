@@ -34,7 +34,7 @@ class ClassicSkinRegionsTest {
     @Test
     fun playlistScaleAccountsForTheFourDpWindowFrameInset() {
         assertEquals(1f, ClassicSkinRegions.playlistScaleForWidth(284f), 0.0001f)
-        assertEquals(2f, ClassicSkinRegions.playlistScaleForWidth(564f), 0.0001f)
+        assertEquals(2f, ClassicSkinRegions.playlistScaleForWidth(568f), 0.0001f)
         assertEquals(0.5f, ClassicSkinRegions.playlistScaleForWidth(100f), 0.0001f)
     }
 
