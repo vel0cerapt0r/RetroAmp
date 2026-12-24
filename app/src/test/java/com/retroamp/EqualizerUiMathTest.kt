@@ -63,6 +63,19 @@ class EqualizerUiMathTest {
         assertEquals(-12f, EqualizerUiMath.gainAfterDrag(0f, 25.5f, 62f, 11f), 0f)
     }
 
+    @Test fun graphColorIndexMapsCurveHeightAcrossSkinPalette() {
+        assertEquals(0, EqualizerUiMath.graphColorIndex(0f, 19))
+        assertEquals(9, EqualizerUiMath.graphColorIndex(0.5f, 19))
+        assertEquals(18, EqualizerUiMath.graphColorIndex(1f, 19))
+    }
+
+    @Test fun graphColorIndexClampsAndHandlesMissingPalette() {
+        assertEquals(0, EqualizerUiMath.graphColorIndex(-1f, 19))
+        assertEquals(18, EqualizerUiMath.graphColorIndex(2f, 19))
+        assertEquals(0, EqualizerUiMath.graphColorIndex(0.5f, 0))
+        assertEquals(0, EqualizerUiMath.graphColorIndex(0.5f, 1))
+    }
+
     @Test fun curvePositionsFollowBandGainsFromTopToBottom() {
         assertEquals(
             listOf(0f, 0.5f, 1f),
