@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.offset
@@ -1508,6 +1509,16 @@ private fun ClassicEqualizerWindow(
     val equalizerBitmap = remember(artwork) {
         artwork?.let { decodeSkinBitmap(it)?.asImageBitmap() }
     }
+    val graphLinePalette = remember(equalizerBitmap) {
+        val bitmap = equalizerBitmap
+        val region = ClassicSkinRegions.equalizerGraphLineColors
+        if (bitmap == null || !region.fits(bitmap.width, bitmap.height)) {
+            emptyList()
+        } else {
+            val pixels = bitmap.toPixelMap()
+            List(region.height) { index -> pixels[region.x, region.y + index] }
+        }
+    }
     val context = LocalContext.current
     var gains by remember { mutableStateOf(EqualizerSettings.gains().toList()) }
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
@@ -1599,8 +1610,12 @@ filterQuality = FilterQuality.None,
             val graphHeight = size.height * 19f / 116f
             val points = EqualizerUiMath.curvePositions(gains)
             for (index in 0 until points.lastIndex) {
+                val segmentY = (points[index] + points[index + 1]) / 2f
+                val skinColor = graphLinePalette.getOrNull(
+                    EqualizerUiMath.graphColorIndex(segmentY, graphLinePalette.size)
+                ) ?: Color(0xFF43D66B)
                 drawLine(
-                    color = Color(0xFF43D66B).copy(alpha = if (enabled) 0.95f else 0.35f),
+                    color = skinColor.copy(alpha = if (enabled) 0.95f else 0.35f),
                     start = androidx.compose.ui.geometry.Offset(
                         graphLeft + graphWidth * index / (points.size - 1),
                         graphTop + graphHeight * points[index]
