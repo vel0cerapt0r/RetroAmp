@@ -7,7 +7,7 @@ import org.junit.Test
 
 class EqualizerPresetsTest {
     @Test
-    fun exposesAllSeventeenOriginalWinampPresets() {
+    fun exposesSeventeenOriginalWinampPresetsPlusFlat() {
         assertEquals(18, EqualizerPresets.all.size)
         assertEquals(
             listOf(
