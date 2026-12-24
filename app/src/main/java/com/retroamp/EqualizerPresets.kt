@@ -25,7 +25,7 @@ internal object EqualizerPresets {
         )
     }
 
-    /** The 18 factory presets from the original Winamp 2.x EQ library. */
+    /** The 17 original Winamp 2.x factory presets plus a neutral Flat preset. */
     val all: List<EqualizerPreset> = listOf(
         preset("Classical", 33, 33, 33, 33, 33, 33, 20, 20, 20, 16),
         preset("Club", 33, 33, 38, 42, 42, 42, 38, 33, 33, 33),
