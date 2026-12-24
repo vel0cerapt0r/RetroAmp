@@ -68,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
@@ -800,7 +801,9 @@ private fun ClassicWindowFrame(
         .padding(2.dp * frameScale).background(Color(0xFF111820)).border(1.dp * frameScale, Color(0xFF05080B))) {
         Box(Modifier.fillMaxWidth().height(titleBarHeight)) {
             if (titleArtwork != null) Image(titleArtwork, contentDescription = null,
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds,
+filterQuality = FilterQuality.None,
+)
             if (titleArtwork == null || titleTextOverlay) Row(Modifier.fillMaxSize()
             .background(if (titleArtwork == null) androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(Color(0xFF526D8A), Color(0xFF263D58), Color(0xFF17283B))) else androidx.compose.ui.graphics.SolidColor(Color.Transparent))
@@ -816,7 +819,9 @@ private fun ClassicWindowFrame(
         Box(Modifier.fillMaxWidth().background(Color(0xFF18222D))
             .border(1.dp * frameScale, Color(0xFF05090E)).padding(2.dp * frameScale)) {
             if (contentArtwork != null) Image(contentArtwork, contentDescription = null,
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
+filterQuality = FilterQuality.None,
+)
             content()
         }
     }
@@ -1007,7 +1012,9 @@ private fun ClassicPlayerWindow(
         val regionClip = regionMask?.let { Modifier.clip(WinampSkinRegionShape(it)) } ?: Modifier
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(275f / 116f).then(regionClip).background(Color.Black)) {
             val scale = maxWidth / 275f
-            Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize())
+            Image(bitmap = skinBitmap, contentDescription = "Classic player skin background", modifier = Modifier.fillMaxSize(),
+filterQuality = FilterQuality.None,
+)
 
             if (titlebarBitmap != null) {
                 Canvas(Modifier.fillMaxWidth().height(scale * 14f)) {
@@ -1017,7 +1024,9 @@ private fun ClassicPlayerWindow(
                             titlebarBitmap,
                             srcOffset = IntOffset(source.x, source.y),
                             srcSize = IntSize(source.width, source.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                         )
                     }
                 }
@@ -1036,7 +1045,9 @@ private fun ClassicPlayerWindow(
                                 titlebarBitmap,
                                 srcOffset = IntOffset(source.x, source.y),
                                 srcSize = IntSize(source.width, source.height),
-                                dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                             )
                         }
                     }
@@ -1061,7 +1072,9 @@ private fun ClassicPlayerWindow(
                                 srcOffset = IntOffset(source.x, source.y),
                                 srcSize = IntSize(source.width, source.height),
                                 dstOffset = IntOffset((index * glyphWidth).toInt(), 0),
-                                dstSize = IntSize(glyphWidth.toInt().coerceAtLeast(1), size.height.toInt())
+                                dstSize = IntSize(glyphWidth.toInt().coerceAtLeast(1), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                             )
                         }
                     }
@@ -1088,7 +1101,9 @@ private fun ClassicPlayerWindow(
                             playPauseBitmap,
                             srcOffset = IntOffset(indicator.x, indicator.y),
                             srcSize = IntSize(indicator.width, indicator.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                         )
                     }
                 }
@@ -1101,14 +1116,18 @@ private fun ClassicPlayerWindow(
                     if (mono.fits(monoStereoBitmap.width, monoStereoBitmap.height)) {
                         drawImage(monoStereoBitmap, srcOffset = IntOffset(mono.x, mono.y),
                             srcSize = IntSize(mono.width, mono.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     }
                 }
                 Canvas(Modifier.offset(x = scale * 239f, y = scale * 41f).size(scale * 29f, scale * 12f)) {
                     if (stereo.fits(monoStereoBitmap.width, monoStereoBitmap.height)) {
                         drawImage(monoStereoBitmap, srcOffset = IntOffset(stereo.x, stereo.y),
                             srcSize = IntSize(stereo.width, stereo.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     }
                 }
             }
@@ -1181,7 +1200,9 @@ private fun ClassicPlayerWindow(
                     ) {
                         drawImage(numbersBitmap, srcOffset = IntOffset(source.x, source.y),
                             srcSize = IntSize(source.width, source.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     }
                 }
                 Box(
@@ -1196,7 +1217,9 @@ private fun ClassicPlayerWindow(
                             if (minus.fits(numbersBitmap.width, numbersBitmap.height)) {
                                 drawImage(numbersBitmap, srcOffset = IntOffset(minus.x, minus.y),
                                     srcSize = IntSize(minus.width, minus.height),
-                                    dstSize = IntSize(size.width.toInt(), size.height.toInt().coerceAtLeast(1)))
+                                    dstSize = IntSize(size.width.toInt(), size.height.toInt().coerceAtLeast(1)),
+filterQuality = FilterQuality.None,
+)
                             }
                         }
                     }
@@ -1225,13 +1248,17 @@ private fun ClassicPlayerWindow(
                 ) {
                     drawImage(positionBitmap, srcOffset = IntOffset(seek.trackSource.x, seek.trackSource.y),
                         srcSize = IntSize(seek.trackSource.width, seek.trackSource.height),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     val thumb = seek.thumbLeft(positionProgress)
                     val thumbSource = if (seekDragging) seek.pressedThumbSource else seek.thumbSource
                     drawImage(positionBitmap, srcOffset = IntOffset(thumbSource.x, thumbSource.y),
                         srcSize = IntSize(thumbSource.width, thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / seek.target.width).toInt(), 0),
-                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / seek.target.width).toInt(), size.height.toInt()))
+                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / seek.target.width).toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
             }
             if (volumeBitmap != null) {
@@ -1257,13 +1284,17 @@ private fun ClassicPlayerWindow(
                 ) {
                     val frame = volume.frameSource(volumeLevel)
                     drawImage(volumeBitmap, srcOffset = IntOffset(frame.x, frame.y), srcSize = IntSize(frame.width, frame.height),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     val thumb = volume.thumbLeft(volumeLevel)
                     val thumbSource = if (volumeDragging) volume.pressedThumbSource else volume.thumbSource
                     drawImage(volumeBitmap, srcOffset = IntOffset(thumbSource.x, thumbSource.y),
                         srcSize = IntSize(thumbSource.width, thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / volume.target.width).toInt(), 0),
-                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / volume.target.width).toInt(), size.height.toInt()))
+                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / volume.target.width).toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
             }
             if (balanceBitmap != null) {
@@ -1292,13 +1323,17 @@ private fun ClassicPlayerWindow(
                     val frame = balance.frameSource(balanceLevel)
                     drawImage(balanceBitmap, srcOffset = IntOffset(frame.x, frame.y),
                         srcSize = IntSize(frame.width, frame.height),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     val thumb = balance.thumbLeft(balanceLevel)
                     val thumbSource = if (balanceDragging) balance.pressedThumbSource else balance.thumbSource
                     drawImage(balanceBitmap, srcOffset = IntOffset(thumbSource.x, thumbSource.y),
                         srcSize = IntSize(thumbSource.width, thumbSource.height),
                         dstOffset = IntOffset((thumb.toFloat() * size.width / balance.target.width).toInt(), 0),
-                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / balance.target.width).toInt(), size.height.toInt()))
+                        dstSize = IntSize((thumbSource.width.toFloat() * size.width / balance.target.width).toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
             }
             if (shuffleRepeatBitmap != null) {
@@ -1322,7 +1357,9 @@ private fun ClassicPlayerWindow(
                     ) {
                         drawImage(shuffleRepeatBitmap, srcOffset = IntOffset(source.x, source.y),
                             srcSize = IntSize(source.width, source.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                     }
                 }
             }
@@ -1342,7 +1379,9 @@ private fun ClassicPlayerWindow(
                 ) {
                     drawImage(equalizerToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
             }
             if (playlistToggleBitmap != null) {
@@ -1361,7 +1400,9 @@ private fun ClassicPlayerWindow(
                 ) {
                     drawImage(playlistToggleBitmap, srcOffset = IntOffset(source.x, source.y),
                         srcSize = IntSize(source.width, source.height),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
             }
             if (transportBitmap != null) {
@@ -1392,7 +1433,9 @@ private fun ClassicPlayerWindow(
                             image = transportBitmap,
                             srcOffset = IntOffset(source.x, source.y),
                             srcSize = IntSize(source.width, source.height),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                         )
                     }
                 }
@@ -1497,40 +1540,52 @@ private fun ClassicEqualizerWindow(
                     bitmap,
                     srcOffset = IntOffset(backgroundRegion.x, backgroundRegion.y),
                     srcSize = IntSize(backgroundRegion.width, backgroundRegion.height),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                 )
                 if (titleRegion.fits(bitmap.width, bitmap.height)) {
                     drawImage(
                         bitmap,
                         srcOffset = IntOffset(titleRegion.x, titleRegion.y),
                         srcSize = IntSize(titleRegion.width, titleRegion.height),
-                        dstSize = IntSize((size.width * 275f / 275f).toInt(), (size.height * 14f / 116f).toInt())
+                        dstSize = IntSize((size.width * 275f / 275f).toInt(), (size.height * 14f / 116f).toInt()),
+filterQuality = FilterQuality.None,
+
                     )
                 }
                 if (onRegion.fits(bitmap.width, bitmap.height)) {
                     drawImage(bitmap, srcOffset = IntOffset(onRegion.x, onRegion.y),
                         srcSize = IntSize(onRegion.width, onRegion.height),
                         dstOffset = IntOffset((size.width * 14f / 275f).toInt(), (size.height * 18f / 116f).toInt()),
-                        dstSize = IntSize((size.width * 26f / 275f).toInt(), (size.height * 12f / 116f).toInt()))
+                        dstSize = IntSize((size.width * 26f / 275f).toInt(), (size.height * 12f / 116f).toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
                 if (ClassicSkinRegions.equalizerAutoButton.fits(bitmap.width, bitmap.height)) {
                     val region = ClassicSkinRegions.equalizerAutoButton
                     drawImage(bitmap, srcOffset = IntOffset(region.x, region.y),
                         srcSize = IntSize(region.width, region.height),
                         dstOffset = IntOffset((size.width * 40f / 275f).toInt(), (size.height * 18f / 116f).toInt()),
-                        dstSize = IntSize((size.width * 32f / 275f).toInt(), (size.height * 12f / 116f).toInt()))
+                        dstSize = IntSize((size.width * 32f / 275f).toInt(), (size.height * 12f / 116f).toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
                 if (presetsRegion.fits(bitmap.width, bitmap.height)) {
                     drawImage(bitmap, srcOffset = IntOffset(presetsRegion.x, presetsRegion.y),
                         srcSize = IntSize(presetsRegion.width, presetsRegion.height),
                         dstOffset = IntOffset((size.width * 217f / 275f).toInt(), (size.height * 18f / 116f).toInt()),
-                        dstSize = IntSize((size.width * 44f / 275f).toInt(), (size.height * 12f / 116f).toInt()))
+                        dstSize = IntSize((size.width * 44f / 275f).toInt(), (size.height * 12f / 116f).toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
                 if (graphRegion.fits(bitmap.width, bitmap.height)) {
                     drawImage(bitmap, srcOffset = IntOffset(graphRegion.x, graphRegion.y),
                         srcSize = IntSize(graphRegion.width, graphRegion.height),
                         dstOffset = IntOffset((size.width * 86f / 275f).toInt(), (size.height * 17f / 116f).toInt()),
-                        dstSize = IntSize((size.width * 113f / 275f).toInt(), (size.height * 19f / 116f).toInt()))
+                        dstSize = IntSize((size.width * 113f / 275f).toInt(), (size.height * 19f / 116f).toInt()),
+filterQuality = FilterQuality.None,
+)
                 }
             } else {
                 drawRect(Color(0xFF17232F))
@@ -1710,7 +1765,9 @@ private fun ClassicEqualizerSlider(
                     artwork,
                     srcOffset = IntOffset(track.x, track.y),
                     srcSize = IntSize(track.width, track.height),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+filterQuality = FilterQuality.None,
+
                 )
             } else {
                 drawLine(
@@ -1734,7 +1791,9 @@ private fun ClassicEqualizerSlider(
                     srcOffset = IntOffset(thumbRegion.x, thumbRegion.y),
                     srcSize = IntSize(thumbRegion.width, thumbRegion.height),
                     dstOffset = IntOffset(thumbLeft.toInt(), thumbTop.toInt()),
-                    dstSize = IntSize(thumbWidth.toInt().coerceAtLeast(1), thumbHeight.toInt().coerceAtLeast(1))
+                    dstSize = IntSize(thumbWidth.toInt().coerceAtLeast(1), thumbHeight.toInt().coerceAtLeast(1)),
+filterQuality = FilterQuality.None,
+
                 )
             } else {
                 drawRect(
@@ -1786,7 +1845,9 @@ private fun ClassicPlaylistSideRail(
             drawImage(
                 tileArtwork,
                 dstOffset = IntOffset(0, y.toInt()),
-                dstSize = IntSize(tileWidth, tileHeight.toInt().coerceAtLeast(1))
+                dstSize = IntSize(tileWidth, tileHeight.toInt().coerceAtLeast(1)),
+filterQuality = FilterQuality.None,
+
             )
             y += tileHeight
         }
@@ -1799,7 +1860,9 @@ private fun ClassicPlaylistSideRail(
             drawImage(
                 activeThumb,
                 dstOffset = IntOffset(thumbX.toInt(), thumbY.toInt()),
-                dstSize = IntSize(thumbWidth.toInt(), thumbHeight.toInt())
+                dstSize = IntSize(thumbWidth.toInt(), thumbHeight.toInt()),
+filterQuality = FilterQuality.None,
+
             )
         }
     }
@@ -1865,7 +1928,9 @@ private fun ClassicPlaylistWindow(
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier.fillMaxWidth().height(ClassicSkinRegions.playlistBottomBarHeight.dp * scale)
-                        .align(Alignment.BottomCenter)
+                        .align(Alignment.BottomCenter),
+filterQuality = FilterQuality.None,
+
                 )
             }
             Column(Modifier.fillMaxSize().padding(4.dp * scale)) {
@@ -2224,7 +2289,9 @@ private fun ClassicTool(
                 if (pressed) pressedIconArtwork ?: iconArtwork else iconArtwork,
                 contentDescription = null,
                 modifier = Modifier.size(22.dp * scale, 18.dp * scale),
-                contentScale = ContentScale.FillBounds
+                contentScale = ContentScale.FillBounds,
+filterQuality = FilterQuality.None,
+
             )
             Text(
                 label,
