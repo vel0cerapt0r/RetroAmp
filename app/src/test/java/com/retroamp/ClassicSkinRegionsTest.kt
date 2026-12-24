@@ -32,6 +32,13 @@ class ClassicSkinRegionsTest {
     }
 
     @Test
+    fun playlistScaleAccountsForTheFourDpWindowFrameInset() {
+        assertEquals(1f, ClassicSkinRegions.playlistScaleForWidth(284f), 0.0001f)
+        assertEquals(2f, ClassicSkinRegions.playlistScaleForWidth(564f), 0.0001f)
+        assertEquals(0.5f, ClassicSkinRegions.playlistScaleForWidth(100f), 0.0001f)
+    }
+
+    @Test
     fun equalizerUsesTheOriginalWinampWindowAndTitlebarCoordinates() {
         assertEquals(ClassicSkinRegion(0, 0, 275, 116), ClassicSkinRegions.equalizerBackground)
         assertEquals(ClassicSkinRegion(0, 149, 275, 14), ClassicSkinRegions.equalizerTitlebar)
