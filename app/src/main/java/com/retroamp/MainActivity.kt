@@ -1648,7 +1648,7 @@ filterQuality = FilterQuality.None,
                     DropdownMenuItem(
                         text = {
                             Text(
-                                preset.name,
+                                (if (preset.name == selectedPresetName) "▶ " else "  ") + preset.name,
                                 color = Color(if (preset.name == selectedPresetName) 0xFFFFD66B else 0xFFD5E0EA),
                                 fontSize = 10.sp,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
