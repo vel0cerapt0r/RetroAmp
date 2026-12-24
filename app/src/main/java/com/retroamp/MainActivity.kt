@@ -678,7 +678,7 @@ private fun RetroAmpScreen(
                     }
                     if (showPlaylistWindow) ClassicPlaylistWindow(
                         Modifier.weight(1.08f).fillMaxHeight(), palette, playlistSkinColors, tracks, selectedTrack,
-                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onMoveTrack, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistWindowSkinArtwork
+                        onTrackSelected, onAddFolder, onAddFiles, onRescan, onRemoveTrack, onRemoveTracks, onMoveSelectedTracks, onSortTracks, playlistWindowSkinArtwork
                     ) {
                         createAsLibrary = false
                         showCreateCollection = true
@@ -791,12 +791,13 @@ private fun ClassicWindowFrame(
     title: String, palette: SkinPalette, modifier: Modifier = Modifier,
     titleArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     titleBarHeight: androidx.compose.ui.unit.Dp = 20.dp,
+    frameScale: Float = 1f,
     titleTextOverlay: Boolean = false,
     contentArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
     content: @Composable () -> Unit
 ) {
-    Column(modifier.background(Color(0xFF8A929A)).border(1.dp, Color(0xFFE0E5EA))
-        .padding(2.dp).background(Color(0xFF111820)).border(1.dp, Color(0xFF05080B))) {
+    Column(modifier.background(Color(0xFF8A929A)).border(1.dp * frameScale, Color(0xFFE0E5EA))
+        .padding(2.dp * frameScale).background(Color(0xFF111820)).border(1.dp * frameScale, Color(0xFF05080B))) {
         Box(Modifier.fillMaxWidth().height(titleBarHeight)) {
             if (titleArtwork != null) Image(titleArtwork, contentDescription = null,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
@@ -813,7 +814,7 @@ private fun ClassicWindowFrame(
             }
         }
         Box(Modifier.fillMaxWidth().background(Color(0xFF18222D))
-            .border(1.dp, Color(0xFF05090E)).padding(2.dp)) {
+            .border(1.dp * frameScale, Color(0xFF05090E)).padding(2.dp * frameScale)) {
             if (contentArtwork != null) Image(contentArtwork, contentDescription = null,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             content()
@@ -1809,7 +1810,7 @@ private fun ClassicPlaylistWindow(
     modifier: Modifier, palette: SkinPalette, playlistSkinColors: PlaylistSkinColors,
     tracks: List<Track>, selectedTrack: Track?,
     onTrackSelected: (Track) -> Unit, onAddFolder: () -> Unit, onAddFiles: () -> Unit,
-    onRescan: () -> Unit, onMoveTrack: (Int, Int) -> Unit, onRemoveTrack: (Int) -> Unit,
+    onRescan: () -> Unit, onRemoveTrack: (Int) -> Unit,
     onRemoveTracks: (List<Int>) -> Unit, onMoveSelectedTracks: (Int, List<String>) -> Unit,
     onSortTracks: (PlaylistSortMode) -> Unit, artwork: ByteArray?, onNewPlaylist: () -> Unit
 ) {
@@ -1855,7 +1856,8 @@ private fun ClassicPlaylistWindow(
     BoxWithConstraints(modifier) {
         val scale = ClassicSkinRegions.playlistScaleForWidth(maxWidth.value)
         ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, Modifier.fillMaxSize(), titleArtwork = titleArtwork,
-            titleBarHeight = (ClassicSkinRegions.playlistHeaderHeight * scale).dp) {
+            titleBarHeight = (ClassicSkinRegions.playlistHeaderHeight * scale).dp,
+            frameScale = scale) {
         Box(Modifier.fillMaxSize().background(Color(playlistSkinColors.normalBackground))) {
             if (bottomBarArtwork != null) {
                 Image(
