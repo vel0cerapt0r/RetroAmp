@@ -1853,7 +1853,7 @@ private fun ClassicPlaylistWindow(
         else playlistState.scrollToItem(0)
     }
     BoxWithConstraints(modifier) {
-        val scale = (maxWidth.value / ClassicSkinRegions.playlistHeaderWidth.toFloat()).coerceAtLeast(0.5f)
+        val scale = ClassicSkinRegions.playlistScaleForWidth(maxWidth.value)
         ClassicWindowFrame("WINAMP PLAYLIST EDITOR", palette, Modifier.fillMaxSize(), titleArtwork = titleArtwork,
             titleBarHeight = (ClassicSkinRegions.playlistHeaderHeight * scale).dp) {
         Box(Modifier.fillMaxSize().background(Color(playlistSkinColors.normalBackground))) {
@@ -1959,19 +1959,7 @@ private fun ClassicPlaylistWindow(
                                 modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE))
                             val seconds = (track.durationMs / 1000L).coerceAtLeast(0L)
                             Text("%d:%02d".format(seconds / 60L, seconds % 60L),
-                                color = Color(playlistSkinColors.normalText), fontSize = 8.sp * scale)
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp * scale)) {
-                                PlaylistRowButton("▲", enabled = index > 0, palette = palette, scale = scale) {
-                                    onMoveTrack(index, index - 1)
-                                }
-                                PlaylistRowButton("▼", enabled = index < tracks.lastIndex, palette = palette, scale = scale) {
-                                    onMoveTrack(index, index + 1)
-                                }
-                                PlaylistRowButton("×", enabled = true, destructive = true, palette = palette, scale = scale, iconArtwork = removeButtonArtwork) {
-                                    onRemoveTrack(index)
-                                }
-                            }
-                        }
+                                color = Color(playlistSkinColors.normalText), fontSize = 8.sp * scale)                        }
                     }
                     }
                     if (rightRailArtwork != null) {
@@ -2180,47 +2168,6 @@ private fun ClassicLibraryWindow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PlaylistRowButton(
-    label: String,
-    enabled: Boolean,
-    palette: SkinPalette,
-    destructive: Boolean = false,
-    iconArtwork: androidx.compose.ui.graphics.ImageBitmap? = null,
-    scale: Float = 1f,
-    onClick: () -> Unit
-) {
-    val foreground = when {
-        !enabled -> Color(0xFF536171)
-        destructive -> Color(0xFFFFB0A8)
-        else -> Color(0xFFD8E5F0)
-    }
-    Box(
-        Modifier.size(width = 23.dp * scale, height = 20.dp * scale)
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF405A70), Color(0xFF172635))
-                )
-            )
-            .border(1.dp * scale, if (enabled) Color(palette.muted) else Color(0xFF293541))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = when (label) {
-                    "▲" -> "Move track up"
-                    "▼" -> "Move track down"
-                    "×" -> "Remove track"
-                    else -> label
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        if (iconArtwork != null) Image(iconArtwork, contentDescription = null,
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        else Text(label, color = foreground, fontSize = 9.sp * scale,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
 
