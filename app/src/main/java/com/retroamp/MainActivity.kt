@@ -1513,6 +1513,7 @@ private fun ClassicEqualizerWindow(
     var enabled by remember { mutableStateOf(EqualizerSettings.enabled) }
     var preampDb by remember { mutableStateOf(EqualizerSettings.preampDb) }
     var presetsExpanded by remember { mutableStateOf(false) }
+    val selectedPresetName = EqualizerPresets.match(gains, preampDb)?.name
     val onInteractionSource = remember { MutableInteractionSource() }
     val onPressed by onInteractionSource.collectIsPressedAsState()
     val presetsInteractionSource = remember { MutableInteractionSource() }
@@ -1638,11 +1639,21 @@ filterQuality = FilterQuality.None,
             )
             DropdownMenu(
                 expanded = presetsExpanded,
-                onDismissRequest = { presetsExpanded = false }
+                onDismissRequest = { presetsExpanded = false },
+                modifier = Modifier
+                    .background(Color(0xFF101A26))
+                    .border(1.dp, Color(0xFF71879A))
             ) {
                 EqualizerPresets.all.forEach { preset ->
                     DropdownMenuItem(
-                        text = { Text(preset.name) },
+                        text = {
+                            Text(
+                                preset.name,
+                                color = Color(if (preset.name == selectedPresetName) 0xFFFFD66B else 0xFFD5E0EA),
+                                fontSize = 10.sp,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                            )
+                        },
                         onClick = {
                             EqualizerSettings.setGains(preset.bandGainsDb.toFloatArray())
                             EqualizerSettings.preampDb = preset.preampDb
@@ -1650,7 +1661,8 @@ filterQuality = FilterQuality.None,
                             preampDb = preset.preampDb
                             EqualizerSettingsStore(context).save()
                             presetsExpanded = false
-                        }
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
                     )
                 }
             }
