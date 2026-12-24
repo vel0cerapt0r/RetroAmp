@@ -1,5 +1,7 @@
 package com.retroamp
 
+import kotlin.math.roundToInt
+
 internal object EqualizerUiMath {
     const val MIN_GAIN_DB = -12f
     const val MAX_GAIN_DB = 12f
@@ -20,6 +22,11 @@ internal object EqualizerUiMath {
         }
         return (currentGainDb - dragDeltaY / travelHeight * RANGE_DB)
             .coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
+    }
+
+    fun graphColorIndex(positionY: Float, colorCount: Int): Int {
+        if (colorCount <= 1 || !positionY.isFinite()) return 0
+        return (positionY.coerceIn(0f, 1f) * (colorCount - 1)).roundToInt()
     }
 
     fun curvePositions(gains: List<Float>): List<Float> =
