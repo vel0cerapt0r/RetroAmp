@@ -54,6 +54,7 @@ internal object ClassicSkinRegions {
     val playlistTitlebar = ClassicSkinRegion(26, 0, 100, 20)
     val playlistHeaderWidth = 280
     val playlistHeaderHeight = 20
+    fun playlistScaleForWidth(widthDp: Float): Float = ((widthDp - 4f) / playlistHeaderWidth).coerceAtLeast(0.5f)
     val playlistTitlebarDisplayX = (playlistHeaderWidth - playlistTitlebar.width) / 2
 
     // Active playlist frame pieces; these are tiles/sprites, not a single stretched background.
