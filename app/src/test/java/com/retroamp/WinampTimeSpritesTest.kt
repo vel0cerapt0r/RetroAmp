@@ -7,8 +7,21 @@ class WinampTimeSpritesTest {
     @Test
     fun mapsBitmapDigitsToClassicWinampTimeSlots() {
         val time = WinampMainSprites.time
-        assertEquals(SpriteRect(0, 0, 9, 13), time.digitSource(0))
-        assertEquals(SpriteRect(81, 0, 9, 13), time.digitSource(9))
+        assertEquals(
+            listOf(
+                SpriteRect(0, 0, 9, 13),
+                SpriteRect(9, 0, 9, 13),
+                SpriteRect(18, 0, 9, 13),
+                SpriteRect(27, 0, 9, 13),
+                SpriteRect(36, 0, 9, 13),
+                SpriteRect(45, 0, 9, 13),
+                SpriteRect(54, 9, 9, 13),
+                SpriteRect(63, 9, 9, 13),
+                SpriteRect(72, 15, 9, 13),
+                SpriteRect(81, 18, 9, 13)
+            ),
+            (0..9).map(time::digitSource)
+        )
         assertEquals(
             listOf(
                 SpriteRect(48, 26, 9, 13),
