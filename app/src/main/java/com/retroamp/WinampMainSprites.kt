@@ -19,7 +19,13 @@ data class WinampTimeSprites(
 ) {
     fun digitSource(digit: Int): SpriteRect {
         require(digit in 0..9) { "Digit must be between 0 and 9" }
-        return SpriteRect(digit * 9, 0, 9, 13)
+        val y = when (digit) {
+            in 0..5 -> 0
+            6, 7 -> 9
+            8 -> 15
+            else -> 18
+        }
+        return SpriteRect(digit * 9, y, 9, 13)
     }
 }
 

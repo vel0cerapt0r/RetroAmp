@@ -11,6 +11,7 @@ class SkinStore(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("retroamp_skins", Context.MODE_PRIVATE)
     private val importedDirectory = File(appContext.filesDir, "skins/imported").apply { mkdirs() }
+    private val importedArchiveCache = SkinArchiveCache()
 
     fun allSkins(): List<SkinDefinition> = SkinCatalog.builtIns + readSavedSkins()
 
@@ -43,19 +44,23 @@ class SkinStore(context: Context) {
 
     @Throws(IllegalArgumentException::class)
     fun importWsz(displayName: String, input: InputStream): SkinDefinition {
-        val safeName = displayName.substringAfterLast('/').substringAfterLast('\\')
-            .removeSuffix(".wsz").removeSuffix(".WSZ").take(48).ifBlank { "Imported skin" }
-        val target = File(importedDirectory, "skin-${System.currentTimeMillis()}.wsz")
-        var total = 0L
-        target.outputStream().use { output ->
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                require(total <= MAX_ARCHIVE_BYTES) { "Skin archive is too large (max 16 MB)" }
-                output.write(buffer, 0, count)
+        val safeName = SkinImportRules.displayName(displayName)
+        val target = File.createTempFile("skin-", ".wsz", importedDirectory)
+        try {
+            var total = 0L
+            target.outputStream().use { output ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_ARCHIVE_BYTES) { "Skin archive is too large (max 16 MB)" }
+                    output.write(buffer, 0, count)
+                }
             }
+        } catch (error: Exception) {
+            target.delete()
+            throw error
         }
 
         val archive = try {
@@ -66,9 +71,9 @@ class SkinStore(context: Context) {
             throw IllegalArgumentException("This is not a valid .wsz ZIP skin archive", error)
         }
 
-        require(archive.assets.keys.any { it.endsWith(".bmp") || it.endsWith(".png") || it.endsWith(".txt") }) {
+        if (!archive.isClassicSkin()) {
             target.delete()
-            "The archive does not contain recognizable classic skin assets"
+            throw IllegalArgumentException("This .wsz archive is missing the required main.bmp skin image")
         }
 
         val skin = SkinDefinition(
@@ -84,12 +89,17 @@ class SkinStore(context: Context) {
     }
 
     fun skinAsset(skinId: String, assetName: String): ByteArray? {
+        SkinAssetPaths.builtInPath(skinId, assetName)?.let { path ->
+            return runCatching { appContext.assets.open(path).use { it.readBytes() } }.getOrNull()
+        }
         if (!skinId.startsWith("wsz-")) return null
         val archiveFile = File(importedDirectory, skinId.removePrefix("wsz-") + ".wsz")
-        if (!archiveFile.isFile) return null
-        return runCatching {
-            archiveFile.inputStream().use { SkinArchiveReader.read(it).asset(assetName) }
-        }.getOrNull()
+        return importedArchiveCache.get(skinId) {
+            if (!archiveFile.isFile) null
+            else runCatching {
+                archiveFile.inputStream().use { SkinArchiveReader.read(it) }
+            }.getOrNull()
+        }?.asset(assetName)
     }
 
     private fun readSavedSkins(): List<SkinDefinition> {

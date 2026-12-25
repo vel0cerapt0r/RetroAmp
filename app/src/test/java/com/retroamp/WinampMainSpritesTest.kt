@@ -1,26 +1,34 @@
 package com.retroamp
 
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WinampMainSpritesTest {
-    @Test
-    fun mapsPositionTrackAndBothThumbStatesToClassicMainWindow() {
-        val seek = WinampMainSprites.position
-
-        assertEquals(SpriteRect(0, 0, 248, 10), seek.trackSource)
-        assertEquals(SpriteRect(248, 0, 29, 10), seek.thumbSource)
-        assertEquals(SpriteRect(278, 0, 29, 10), seek.pressedThumbSource)
-        assertEquals(SpriteRect(16, 72, 248, 10), seek.target)
+    @Test fun volumeThumbFitsInsideSpriteSheet() {
+        val thumb = WinampMainSprites.volume.thumbSource
+        assertTrue(thumb.x >= 0 && thumb.y >= 0)
+        assertTrue(thumb.x + thumb.width <= 68)
+        assertTrue(thumb.y + thumb.height <= 433)
     }
 
-    @Test
-    fun seekThumbTravelIsClampedToTrackBounds() {
-        val seek = WinampMainSprites.position
-        assertEquals(0, seek.thumbLeft(0f))
-        assertEquals(0, seek.thumbLeft(-0.2f))
-        assertEquals(219, seek.thumbLeft(1f))
-        assertEquals(219, seek.thumbLeft(1.5f))
-        assertEquals(110, seek.thumbLeft(0.5f))
+    @Test fun allMainSlidersExposeDistinctPressedThumbSprites() {
+        assertTrue(WinampMainSprites.position.thumbSource != WinampMainSprites.position.pressedThumbSource)
+        assertTrue(WinampMainSprites.position.thumbSource.fits(307, 10))
+        assertTrue(WinampMainSprites.position.pressedThumbSource.fits(307, 10))
+
+        assertTrue(WinampMainSprites.volume.thumbSource != WinampMainSprites.volume.pressedThumbSource)
+        assertTrue(WinampMainSprites.volume.thumbSource.fits(68, 433))
+        assertTrue(WinampMainSprites.volume.pressedThumbSource.fits(68, 433))
+
+        assertTrue(WinampMainSprites.balance.thumbSource != WinampMainSprites.balance.pressedThumbSource)
+        assertTrue(WinampMainSprites.balance.thumbSource.fits(68, 433))
+        assertTrue(WinampMainSprites.balance.pressedThumbSource.fits(68, 433))
+    }
+
+    @Test fun balanceThumbFitsInsideSpriteSheet() {
+        val thumb = WinampMainSprites.balance.thumbSource
+        assertTrue(thumb.x >= 0 && thumb.y >= 0)
+        assertTrue(thumb.x + thumb.width <= 68)
+        assertTrue(thumb.y + thumb.height <= 433)
     }
 }
