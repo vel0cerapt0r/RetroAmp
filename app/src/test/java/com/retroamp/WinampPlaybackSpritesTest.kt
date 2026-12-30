@@ -16,6 +16,12 @@ class WinampPlaybackSpritesTest {
     }
 
     @Test
+    fun mainIndicatorUsesOriginalWinampWindowCoordinates() {
+        assertEquals(26f, WinampPlaybackSprites.mainIndicatorOffsetX, 0.0001f)
+        assertEquals(28f, WinampPlaybackSprites.mainIndicatorOffsetY, 0.0001f)
+    }
+
+    @Test
     fun allPlaypausSpritesFitTheClassicAtlas() {
         val sprites = listOf(
             WinampPlaybackSprites.playing,
