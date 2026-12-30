@@ -6,6 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WinampTimeDisplayTest {
+    @Test fun timeVisibilityMatchesClassicWinampPlaybackStates() {
+        assertTrue(WinampTimeDisplay.isVisible(playing = true, paused = false))
+        assertTrue(WinampTimeDisplay.isVisible(playing = false, paused = true))
+        assertFalse(WinampTimeDisplay.isVisible(playing = false, paused = false))
+    }
+
     @Test fun formattedTimeUsesMinuteAndSecondSeparator() {
         val display = WinampTimeDisplay.from(positionMs = 125_000L, durationMs = 300_000L, remaining = false)
         assertEquals("02:05", display.text)
