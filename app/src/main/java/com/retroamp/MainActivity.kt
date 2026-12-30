@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
     private var tracks by mutableStateOf<List<Track>>(emptyList())
     private var selectedTrack by mutableStateOf<Track?>(null)
     private var playing by mutableStateOf(false)
+    private var playbackPaused by mutableStateOf(false)
     private var skins by mutableStateOf<List<SkinDefinition>>(emptyList())
     private var selectedSkin by mutableStateOf(SkinCatalog.builtIns.first())
     private var mainSkinArtwork by mutableStateOf<ByteArray?>(null)
@@ -197,6 +198,7 @@ class MainActivity : ComponentActivity() {
         audioPlayer = AudioPlayer(this) {
             runOnUiThread {
                 playing = audioPlayer.isPlaying()
+                if (playing) playbackPaused = false
                 playbackVolume = audioPlayer.volume()
                 playbackBalance = audioPlayer.balance()
                 shuffleEnabled = audioPlayer.shuffleEnabled()
@@ -227,6 +229,7 @@ class MainActivity : ComponentActivity() {
                         libraryTracks = allTracks,
                         selectedTrack = selectedTrack,
                         playing = playing,
+                        playbackPaused = playbackPaused,
                         skins = skins,
                         selectedSkin = selectedSkin,
                         mainSkinArtwork = mainSkinArtwork,
@@ -345,17 +348,20 @@ class MainActivity : ComponentActivity() {
         selectedTrack = track
         audioPlayer.play(tracks, track)
         playing = true
+        playbackPaused = false
         persistPlaybackQueue()
         persistPlaybackSession()
     }
 
     private fun togglePlayback() {
+        playbackPaused = playing
         audioPlayer.toggle()
         playing = audioPlayer.isPlaying()
         persistPlaybackSession()
     }
 
     private fun resumePlayback() {
+        playbackPaused = false
         audioPlayer.resume()
         playing = audioPlayer.isPlaying()
         persistPlaybackSession()
@@ -363,6 +369,7 @@ class MainActivity : ComponentActivity() {
 
     private fun pausePlayback() {
         audioPlayer.pause()
+        playbackPaused = true
         playing = false
         persistPlaybackSession()
     }
@@ -383,6 +390,7 @@ class MainActivity : ComponentActivity() {
 
     private fun stopPlayback() {
         audioPlayer.stop()
+        playbackPaused = false
         playing = false
         persistPlaybackSession()
     }
@@ -624,7 +632,7 @@ private enum class RetroAmpWindow { MAIN, EQUALIZER, PLAYLIST, LIBRARY }
 
 @Composable
 private fun RetroAmpScreen(
-    tracks: List<Track>, libraryTracks: List<Track>, selectedTrack: Track?, playing: Boolean,
+    tracks: List<Track>, libraryTracks: List<Track>, selectedTrack: Track?, playing: Boolean, playbackPaused: Boolean,
     skins: List<SkinDefinition>, selectedSkin: SkinDefinition, mainSkinArtwork: ByteArray?,
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
     monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?,
@@ -673,7 +681,7 @@ private fun RetroAmpScreen(
             if (desktop) {
                 Row(Modifier.fillMaxSize().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Column(Modifier.weight(.92f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, skinRegionMasks["normal"], transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
+                        ClassicPlayerWindow(Modifier.fillMaxWidth(), palette, selectedTrack, playing, playbackPaused, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, skinRegionMasks["normal"], transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, showEqualizerWindow, showPlaylistWindow,
                             onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                             { showEqualizerWindow = !showEqualizerWindow }, { showPlaylistWindow = !showPlaylistWindow })
                         if (showEqualizerWindow) ClassicEqualizerWindow(Modifier.weight(1f).fillMaxWidth(), palette, equalizerWindowSkinArtwork, skinRegionMasks["equalizer"])
@@ -688,7 +696,7 @@ private fun RetroAmpScreen(
                 }
             } else {
                 ClassicPlayerWindow(Modifier.fillMaxWidth().padding(top = 5.dp), palette, selectedTrack,
-                    playing, mainSkinArtwork, titlebarSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, skinRegionMasks["normal"], transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
+                    playing, playbackPaused, mainSkinArtwork, textSkinArtwork, monoStereoSkinArtwork, playPauseSkinArtwork, visualizerColors, skinRegionMasks["normal"], transportSkinArtwork, positionSkinArtwork, positionProgress, volumeSkinArtwork, volumeLevel, balanceSkinArtwork, balanceLevel, numbersSkinArtwork, playbackTimeSeconds, playbackDurationSeconds, shuffleRepeatSkinArtwork, equalizerToggleSkinArtwork, playlistToggleSkinArtwork, shuffleEnabled, repeatEnabled, if (desktop) showEqualizerWindow else activeWindow == RetroAmpWindow.EQUALIZER, if (desktop) showPlaylistWindow else activeWindow == RetroAmpWindow.PLAYLIST, onPlayPause, onResumePlayback, onPausePlayback, onPrevious, onNext, onStop, onSeekTo, onVolumeChange, onBalanceChange, onToggleShuffle, onToggleRepeat,
                     { activeWindow = if (activeWindow == RetroAmpWindow.EQUALIZER) RetroAmpWindow.MAIN else RetroAmpWindow.EQUALIZER },
                     { activeWindow = if (activeWindow == RetroAmpWindow.PLAYLIST) RetroAmpWindow.MAIN else RetroAmpWindow.PLAYLIST })
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
@@ -979,7 +987,7 @@ private fun decodeClassicSkinRegion(
 
 @Composable
 private fun ClassicPlayerWindow(
-    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, mainSkinArtwork: ByteArray?,
+    modifier: Modifier, palette: SkinPalette, selectedTrack: Track?, playing: Boolean, playbackPaused: Boolean, mainSkinArtwork: ByteArray?,
     titlebarSkinArtwork: ByteArray?, textSkinArtwork: ByteArray?,
     monoStereoSkinArtwork: ByteArray?, playPauseSkinArtwork: ByteArray?, visualizerColors: List<Int>,
     regionMask: List<SkinPolygon>?, transportSkinArtwork: ByteArray?, positionSkinArtwork: ByteArray?, positionProgress: Float, volumeSkinArtwork: ByteArray?, volumeLevel: Float, balanceSkinArtwork: ByteArray?, balanceLevel: Float, numbersSkinArtwork: ByteArray?, playbackTimeSeconds: Long, playbackDurationSeconds: Long,
@@ -1093,7 +1101,7 @@ filterQuality = FilterQuality.None,
             if (playPauseBitmap != null) {
                 val indicator = when {
                     playing -> WinampPlaybackSprites.playing
-                    selectedTrack != null -> WinampPlaybackSprites.paused
+                    playbackPaused -> WinampPlaybackSprites.paused
                     else -> WinampPlaybackSprites.stopped
                 }
                 Canvas(Modifier.offset(x = scale * 24f, y = scale * 28f).size(scale * 9f)) {
