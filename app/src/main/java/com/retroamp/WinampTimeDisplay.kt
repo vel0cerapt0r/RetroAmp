@@ -10,6 +10,8 @@ data class WinampTimeDisplay(
     val label: String
         get() = if (negative) "-$text" else text
     companion object {
+        fun isVisible(playing: Boolean, paused: Boolean): Boolean = playing || paused
+
         fun from(positionMs: Long, durationMs: Long, remaining: Boolean): WinampTimeDisplay {
             val positionSeconds = (positionMs.coerceAtLeast(0L) / 1_000L)
             val hasDuration = durationMs > 0L
