@@ -7,6 +7,7 @@ package com.retroamp
 internal object WinampPlaybackSprites {
     const val mainIndicatorOffsetX = 26f
     const val mainIndicatorOffsetY = 28f
+    const val loadedIndicatorOffsetX = 24f
 
     val playing = SpriteRect(0, 0, 9, 9)
     val paused = SpriteRect(9, 0, 9, 9)
