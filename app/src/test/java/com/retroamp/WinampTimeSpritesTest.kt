@@ -15,10 +15,10 @@ class WinampTimeSpritesTest {
                 SpriteRect(27, 0, 9, 13),
                 SpriteRect(36, 0, 9, 13),
                 SpriteRect(45, 0, 9, 13),
-                SpriteRect(54, 9, 9, 13),
-                SpriteRect(63, 9, 9, 13),
-                SpriteRect(72, 15, 9, 13),
-                SpriteRect(81, 18, 9, 13)
+                SpriteRect(54, 0, 9, 13),
+                SpriteRect(63, 0, 9, 13),
+                SpriteRect(72, 0, 9, 13),
+                SpriteRect(81, 0, 9, 13)
             ),
             (0..9).map(time::digitSource)
         )
