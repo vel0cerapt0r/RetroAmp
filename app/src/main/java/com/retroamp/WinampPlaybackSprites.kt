@@ -5,7 +5,10 @@ package com.retroamp
  * The blank area between the stop indicator and loaded/buffering columns is intentional.
  */
 internal object WinampPlaybackSprites {
-    val playing = SpriteRect(1, 0, 8, 9)
+    const val mainIndicatorOffsetX = 26f
+    const val mainIndicatorOffsetY = 28f
+
+    val playing = SpriteRect(0, 0, 9, 9)
     val paused = SpriteRect(9, 0, 9, 9)
     val stopped = SpriteRect(18, 0, 9, 9)
     val none = SpriteRect(27, 0, 2, 9)
