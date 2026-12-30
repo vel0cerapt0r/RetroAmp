@@ -22,6 +22,12 @@ class WinampPlaybackSpritesTest {
     }
 
     @Test
+    fun loadedIndicatorUsesTheThreePixelStatusColumnBesideThePlayIcon() {
+        assertEquals(SpriteRect(36, 0, 3, 9), WinampPlaybackSprites.loaded)
+        assertEquals(24f, WinampPlaybackSprites.loadedIndicatorOffsetX, 0.0001f)
+    }
+
+    @Test
     fun allPlaypausSpritesFitTheClassicAtlas() {
         val sprites = listOf(
             WinampPlaybackSprites.playing,
