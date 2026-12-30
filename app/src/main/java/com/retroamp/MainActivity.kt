@@ -1092,9 +1092,9 @@ filterQuality = FilterQuality.None,
 
             if (playPauseBitmap != null) {
                 val indicator = when {
-                    playing -> SpriteRect(0, 0, 9, 9)
-                    selectedTrack != null -> SpriteRect(9, 0, 9, 9)
-                    else -> SpriteRect(18, 0, 9, 9)
+                    playing -> WinampPlaybackSprites.playing
+                    selectedTrack != null -> WinampPlaybackSprites.paused
+                    else -> WinampPlaybackSprites.stopped
                 }
                 Canvas(Modifier.offset(x = scale * 24f, y = scale * 28f).size(scale * 9f)) {
                     if (indicator.fits(playPauseBitmap.width, playPauseBitmap.height)) {
