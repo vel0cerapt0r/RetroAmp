@@ -83,7 +83,8 @@ class StereoBalanceAudioProcessor : BaseAudioProcessor() {
 @UnstableApi
 class RetroAmpRenderersFactory(
     context: Context,
-    private val balanceProcessor: StereoBalanceAudioProcessor
+    private val balanceProcessor: StereoBalanceAudioProcessor,
+    private val equalizerProcessor: TenBandEqualizerAudioProcessor
 ) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(
         context: Context,
@@ -93,7 +94,7 @@ class RetroAmpRenderersFactory(
         return DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
-            .setAudioProcessors(arrayOf(balanceProcessor))
+            .setAudioProcessors(arrayOf(equalizerProcessor, balanceProcessor))
             .build()
     }
 }
