@@ -1111,9 +1111,22 @@ filterQuality = FilterQuality.None,
                             srcOffset = IntOffset(indicator.x, indicator.y),
                             srcSize = IntSize(indicator.width, indicator.height),
                             dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-filterQuality = FilterQuality.None,
-
+                            filterQuality = FilterQuality.None
                         )
+                    }
+                }
+                if (playing) {
+                    val loadedIndicator = WinampPlaybackSprites.loaded
+                    Canvas(Modifier.offset(x = scale * WinampPlaybackSprites.loadedIndicatorOffsetX, y = scale * WinampPlaybackSprites.mainIndicatorOffsetY).size(scale * 3f, scale * 9f)) {
+                        if (loadedIndicator.fits(playPauseBitmap.width, playPauseBitmap.height)) {
+                            drawImage(
+                                playPauseBitmap,
+                                srcOffset = IntOffset(loadedIndicator.x, loadedIndicator.y),
+                                srcSize = IntSize(loadedIndicator.width, loadedIndicator.height),
+                                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                                filterQuality = FilterQuality.None
+                            )
+                        }
                     }
                 }
             }
