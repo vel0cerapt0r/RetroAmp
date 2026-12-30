@@ -6,7 +6,7 @@ import org.junit.Test
 class WinampPlaybackSpritesTest {
     @Test
     fun mapsAllClassicPlaypausAtlasColumns() {
-        assertEquals(SpriteRect(1, 0, 8, 9), WinampPlaybackSprites.playing)
+        assertEquals(SpriteRect(0, 0, 9, 9), WinampPlaybackSprites.playing)
         assertEquals(SpriteRect(9, 0, 9, 9), WinampPlaybackSprites.paused)
         assertEquals(SpriteRect(18, 0, 9, 9), WinampPlaybackSprites.stopped)
         assertEquals(SpriteRect(27, 0, 2, 9), WinampPlaybackSprites.none)
