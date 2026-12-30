@@ -1205,7 +1205,7 @@ filterQuality = FilterQuality.None,
                     }
                 }
             }
-            if (numbersBitmap != null) {
+            if (numbersBitmap != null && WinampTimeDisplay.isVisible(playing, playbackPaused)) {
                 val time = WinampMainSprites.time
                 val timeDisplay = WinampTimeDisplay.from(
                     positionMs = playbackTimeSeconds * 1_000L,
