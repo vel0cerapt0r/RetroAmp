@@ -1104,7 +1104,7 @@ filterQuality = FilterQuality.None,
                     playbackPaused -> WinampPlaybackSprites.paused
                     else -> WinampPlaybackSprites.stopped
                 }
-                Canvas(Modifier.offset(x = scale * 24f, y = scale * 28f).size(scale * 9f)) {
+                Canvas(Modifier.offset(x = scale * WinampPlaybackSprites.mainIndicatorOffsetX, y = scale * WinampPlaybackSprites.mainIndicatorOffsetY).size(scale * 9f)) {
                     if (indicator.fits(playPauseBitmap.width, playPauseBitmap.height)) {
                         drawImage(
                             playPauseBitmap,
